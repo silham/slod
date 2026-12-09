@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: slod
+          POSTGRES_PASSWORD: slod
+          POSTGRES_DB: slod
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U slod"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://slod:slod@localhost:5432/slod
+      DIRECT_DATABASE_URL: postgresql://slod:slod@localhost:5432/slod
+      SHADOW_DATABASE_URL: postgresql://slod:slod@localhost:5432/slod_shadow
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      BETTER_AUTH_URL: http://localhost:3000
+      # Test-only secret; never used outside CI.
+      BETTER_AUTH_SECRET: ci-only-secret-not-for-production-use-0123456789
+      SEED_DEMO: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Create shadow database
+        run: psql postgresql://slod:slod@localhost:5432/slod -c "CREATE DATABASE slod_shadow"
+
+      - name: Check schema and migrations are in sync
+        run: pnpm db:drift
+
+      - name: Apply migrations and seed demo data
+        run: |
+          pnpm db:deploy
+          pnpm db:seed
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Formatting
+        run: pnpm format:check
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Integration tests
+        run: pnpm test:integration
+
+      - name: Build
+        run: pnpm build
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: End-to-end and accessibility tests
+        run: pnpm test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7

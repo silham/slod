@@ -1,0 +1,27 @@
+# Terms of Service
+
+These terms describe the conditions for using SLOD, the Sri Lanka Open Data Directory.
+
+## Using the catalogue
+
+Anyone may browse and search the catalogue without an account. Catalogue pages describe datasets that are usually hosted on other websites. Those websites have their own terms, and the licence recorded for each dataset governs how the data itself may be reused.
+
+## Accounts
+
+You need an account to submit datasets. Keep your sign-in details secure and give accurate information. Accounts that submit spam, misleading content or material that infringes others' rights may be suspended.
+
+## Your submissions
+
+When you submit a dataset you confirm that you have the right to share the information you provide, and that the source and licensing information is accurate to the best of your knowledge. You remain responsible for your submissions. SLOD may edit metadata for clarity and consistency, and may decline, archive or remove entries in line with the [Dataset Review Policy](/policies/review) and the [Copyright and Takedown Policy](/policies/takedown).
+
+## No warranty
+
+SLOD is provided as is. Reviews and validation reduce errors but cannot eliminate them. Check important figures against the original source before relying on them.
+
+## Independence
+
+SLOD is an independent initiative and is not affiliated with the Government of Sri Lanka.
+
+## Changes
+
+These terms may be updated. Material changes will be announced on this page with a revised date.

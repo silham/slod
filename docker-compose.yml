@@ -1,0 +1,45 @@
+# Local development services for SLOD.
+# Production uses Neon (Postgres), Cloudflare R2 (storage) and a hosted worker.
+name: slod-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: slod
+      POSTGRES_PASSWORD: slod
+      POSTGRES_DB: slod
+    ports:
+      - "127.0.0.1:5442:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U slod -d slod"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # S3-compatible stand-in for Cloudflare R2 (used from M2 for uploads).
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: slod
+      MINIO_ROOT_PASSWORD: slod-dev-secret
+    ports:
+      - "127.0.0.1:9100:9000"
+      - "127.0.0.1:9101:9001"
+    volumes:
+      - minio-data:/data
+    profiles: ["storage"]
+
+  # Virus scanning for uploads (used by the worker from M2).
+  clamav:
+    image: clamav/clamav:stable
+    ports:
+      - "127.0.0.1:3310:3310"
+    profiles: ["worker"]
+
+volumes:
+  postgres-data:
+  minio-data:

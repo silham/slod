@@ -1,0 +1,167 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-brand-bright: var(--brand-bright);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * SLOD design tokens (spec §21). Light values are the spec palette:
+ *   primary #166534 · secondary #22C55E · background #FAFCFA · surface #FFFFFF
+ *   text #17231C · secondary text #647067
+ * #22C55E fails text contrast on white, so it is used only for decorative
+ * accents (indicators, focus glow), never for text.
+ */
+:root {
+  --background: #fafcfa;
+  --foreground: #17231c;
+  --card: #ffffff;
+  --card-foreground: #17231c;
+  --popover: #ffffff;
+  --popover-foreground: #17231c;
+  --primary: #166534;
+  --primary-foreground: #ffffff;
+  --secondary: #eef6f0;
+  --secondary-foreground: #14532d;
+  --muted: #f1f5f2;
+  --muted-foreground: #647067;
+  --accent: #e7f3ea;
+  --accent-foreground: #14532d;
+  --brand-bright: #22c55e;
+  --destructive: #b42318;
+  --warning: #92400e;
+  --warning-surface: #fef3c7;
+  --border: #dde5df;
+  --input: #cfd9d2;
+  --ring: #22c55e;
+  --chart-1: #166534;
+  --chart-2: #22c55e;
+  --chart-3: #0e7490;
+  --chart-4: #a16207;
+  --chart-5: #7c3aed;
+  --radius: 0.5rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #17231c;
+  --sidebar-primary: #166534;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eef6f0;
+  --sidebar-accent-foreground: #14532d;
+  --sidebar-border: #dde5df;
+  --sidebar-ring: #22c55e;
+}
+
+.dark {
+  --background: #0d1510;
+  --foreground: #e4ede6;
+  --card: #141e17;
+  --card-foreground: #e4ede6;
+  --popover: #141e17;
+  --popover-foreground: #e4ede6;
+  --primary: #4ade80;
+  --primary-foreground: #0b2414;
+  --secondary: #1b2a20;
+  --secondary-foreground: #d3e7d8;
+  --muted: #18231b;
+  --muted-foreground: #9aab9f;
+  --accent: #1d3024;
+  --accent-foreground: #d3e7d8;
+  --brand-bright: #22c55e;
+  --destructive: #f97066;
+  --warning: #fcd34d;
+  --warning-surface: #3a2c0b;
+  --border: #26352b;
+  --input: #2f4035;
+  --ring: #22c55e;
+  --chart-1: #4ade80;
+  --chart-2: #22c55e;
+  --chart-3: #22d3ee;
+  --chart-4: #facc15;
+  --chart-5: #a78bfa;
+  --sidebar: #141e17;
+  --sidebar-foreground: #e4ede6;
+  --sidebar-primary: #4ade80;
+  --sidebar-primary-foreground: #0b2414;
+  --sidebar-accent: #1b2a20;
+  --sidebar-accent-foreground: #d3e7d8;
+  --sidebar-border: #26352b;
+  --sidebar-ring: #22c55e;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  /* Visible focus for keyboard users everywhere (WCAG 2.4.7 / 2.4.11). */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+}
+
+@layer utilities {
+  .container-page {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+  }
+  .prose-slod p + p {
+    @apply mt-3;
+  }
+}

@@ -1,0 +1,730 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { AlertTriangle, ExternalLink, Download, Flag } from "lucide-react";
+import { Link, getPathname } from "@/i18n/navigation";
+import { asLocale } from "@/i18n/routing";
+import { buttonVariants } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { VerificationBadge } from "@/components/catalogue/verification-badge";
+import { CopyButton } from "@/components/catalogue/copy-button";
+import { Markdown } from "@/components/catalogue/markdown";
+import { ViewBeacon } from "@/components/catalogue/view-beacon";
+import { ScrollRegion } from "@/components/catalogue/scroll-region";
+import { absoluteUrl } from "@/lib/site";
+import { bibtexCitation, plainTextCitation, type CitationInput } from "@/lib/citation";
+import { jsonLdString } from "@/lib/json-ld";
+import { formatBytes, formatTemporal } from "@/lib/format";
+import { getPrerenderDatasetSlugs, getPublishedDataset, type DatasetDetail } from "@/server/modules/catalogue/queries";
+import { parseDataDictionary, parseSamplePreview } from "@/server/modules/catalogue/json-fields";
+
+/**
+ * Unknown or archived records get a real HTTP 404 from `src/proxy.ts`, which
+ * checks existence and rewrites to the prerendered `/missing` page. The page
+ * still calls `notFound()` as a fallback (soft 404 under Cache Components).
+ * Navigation is blocking by design (`instant = false`); the data is cached.
+ */
+export const instant = false;
+
+export async function generateStaticParams() {
+  const slugs = await getPrerenderDatasetSlugs();
+  // Cache Components requires at least one param; the placeholder 404s.
+  return (slugs.length ? slugs : ["__placeholder__"]).map((slug) => ({ slug }));
+}
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/datasets/[slug]">): Promise<Metadata> {
+  const { locale: rawLocale, slug } = await params;
+  const locale = asLocale(rawLocale);
+  const dataset = await getPublishedDataset(slug);
+  if (!dataset) return {};
+  const path = getPathname({ href: `/datasets/${dataset.slug}`, locale });
+  return {
+    title: dataset.title,
+    description: dataset.summary,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "article",
+      title: dataset.title,
+      description: dataset.summary,
+      url: path,
+      modifiedTime: dataset.updatedAt.toISOString(),
+      publishedTime: dataset.publishedAt.toISOString(),
+    },
+  };
+}
+
+const SECTION_IDS = [
+  "overview",
+  "distributions",
+  "metadata",
+  "preview",
+  "sources",
+  "methodology",
+  "dictionary",
+  "quality",
+  "versions",
+  "citation",
+] as const;
+
+export default async function DatasetPage({ params }: PageProps<"/[locale]/datasets/[slug]">) {
+  const { locale: rawLocale, slug } = await params;
+  const locale = asLocale(rawLocale);
+  setRequestLocale(locale);
+
+  // Fallback only: src/proxy.ts already turns unknown/archived slugs into a real 404.
+  const dataset = await getPublishedDataset(slug);
+  if (!dataset) notFound();
+
+  const t = await getTranslations({ locale, namespace: "Dataset" });
+  const tEnums = await getTranslations({ locale, namespace: "Enums" });
+  const tCommon = await getTranslations({ locale, namespace: "Common" });
+  const format = await getFormatter({ locale });
+
+  const canonicalPath = getPathname({
+    href: `/datasets/${dataset.slug}`,
+    locale,
+  });
+  const canonicalUrl = absoluteUrl(canonicalPath);
+  const date = (d: Date) => format.dateTime(d, { dateStyle: "long", timeZone: "UTC" });
+  const publicSources = dataset.sources; // already reduced to public sources by the query
+  const authors = [dataset.creatorName ?? dataset.contributor.displayName];
+  const citation: CitationInput = {
+    slug: dataset.slug,
+    title: dataset.title,
+    version: dataset.version,
+    authors,
+    year: dataset.publishedAt.getUTCFullYear(),
+    url: canonicalUrl,
+    publisherName: t("citation.publisherName"),
+    sourceNames: [...new Set(publicSources.map((s) => s.source.name))],
+  };
+  const plain = plainTextCitation(citation, {
+    datasetLabel: t("citation.datasetLabel"),
+  });
+  const bibtex = bibtexCitation(citation);
+  const dictionary = parseDataDictionary(dataset.dataDictionary);
+  const preview = parseSamplePreview(dataset.samplePreview);
+  const latestRun = dataset.validationRuns[0] ?? null;
+  const latestVerification = dataset.verificationRecords[0] ?? null;
+  const unavailable = dataset.distributions.some((d) => d.availabilityStatus === "UNAVAILABLE");
+  const methodology = [
+    ["extraction", dataset.extractionMethod],
+    ["transformation", dataset.transformationProcess],
+    ["cleaning", dataset.cleaningProcedures],
+    ["assumptions", dataset.assumptions],
+    ["limitations", dataset.limitations],
+    ["knownIssues", dataset.knownIssues],
+  ] as const;
+  const hasMethodology = methodology.some(([, v]) => v);
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdString(datasetJsonLd(dataset, canonicalUrl)),
+        }}
+      />
+      <ViewBeacon slug={dataset.slug} />
+
+      {/* Header (§6.1) */}
+      <div className="border-b bg-card">
+        <div className="container-page py-8">
+          <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
+            <ol className="flex flex-wrap items-center gap-1">
+              <li>
+                <Link href="/datasets" className="hover:underline">
+                  {t("breadcrumb")}
+                </Link>
+              </li>
+              <li aria-hidden="true">/</li>
+              <li>
+                <Link href={`/categories/${dataset.category.slug}`} className="hover:underline">
+                  {dataset.category.name}
+                </Link>
+              </li>
+              {dataset.subcategory ? (
+                <>
+                  <li aria-hidden="true">/</li>
+                  <li>
+                    <Link href={`/categories/${dataset.subcategory.slug}`} className="hover:underline">
+                      {dataset.subcategory.name}
+                    </Link>
+                  </li>
+                </>
+              ) : null}
+            </ol>
+          </nav>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <VerificationBadge level={dataset.verificationLevel} />
+            <Badge variant="outline">{t("version", { version: dataset.version })}</Badge>
+          </div>
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-balance">{dataset.title}</h1>
+          <p className="mt-3 max-w-3xl text-lg text-muted-foreground">{dataset.summary}</p>
+          <p className="mt-4 text-sm text-muted-foreground">
+            {t("contributedBy")}{" "}
+            {dataset.contributor.isPublic ? (
+              <Link href={`/contributors/${dataset.contributor.username}`} className="font-medium text-foreground hover:underline">
+                {dataset.contributor.displayName}
+              </Link>
+            ) : (
+              <span className="font-medium text-foreground">{dataset.contributor.displayName}</span>
+            )}
+            {" · "}
+            <time dateTime={dataset.updatedAt.toISOString()}>{t("lastUpdated", { date: date(dataset.updatedAt) })}</time>
+          </p>
+        </div>
+      </div>
+
+      <div className="container-page grid gap-10 py-8 lg:grid-cols-[1fr_18rem]">
+        <div className="min-w-0 space-y-12">
+          {unavailable ? (
+            <p className="flex gap-2 rounded-lg bg-warning-surface p-4 text-sm text-warning" role="note">
+              <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />
+              {t("availabilityNotice")}
+            </p>
+          ) : null}
+
+          {/* Overview */}
+          <DetailSection id="overview" title={t("sections.overview")}>
+            <Markdown>{dataset.description}</Markdown>
+            {dataset.useCases ? (
+              <>
+                <h3 className="mt-6 font-semibold">{t("useCases")}</h3>
+                <Markdown className="mt-2">{dataset.useCases}</Markdown>
+              </>
+            ) : null}
+            {dataset.tags.length > 0 ? (
+              <ul className="mt-6 flex flex-wrap gap-2" aria-label={t("metadata.keywords")}>
+                {dataset.tags.map(({ tag }) => (
+                  <li key={tag.slug}>
+                    <Badge variant="muted">{tag.name}</Badge>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </DetailSection>
+
+          {/* Distributions (§13.3) */}
+          <DetailSection id="distributions" title={t("sections.distributions")}>
+            {dataset.distributions.length > 0 ? (
+              <ul className="divide-y rounded-xl border">
+                {dataset.distributions.map((d) => (
+                  <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                    <div className="min-w-0">
+                      <p className="font-medium">{d.title}</p>
+                      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                        <span>
+                          {t("distribution.format")}: <span className="font-mono">{d.format}</span>
+                        </span>
+                        <span>
+                          {t("distribution.host")}: {tEnums(`HostingProvider.${d.hostingProvider}`)}
+                        </span>
+                        <span>{tEnums(`DistributionKind.${d.kind}`)}</span>
+                        {d.byteSize ? (
+                          <span>
+                            {t("distribution.size")}: {formatBytes(Number(d.byteSize), locale)}
+                          </span>
+                        ) : null}
+                        <span>
+                          {t("distribution.status")}: {tEnums(`AvailabilityStatus.${d.availabilityStatus}`)}
+                          {d.lastCheckedAt ? ` (${t("distribution.lastChecked", { date: date(d.lastCheckedAt) })})` : ""}
+                        </span>
+                      </p>
+                    </div>
+                    <a
+                      href={`/api/out/distribution/${d.id}`}
+                      rel="nofollow noopener"
+                      className={buttonVariants({
+                        variant: "outline",
+                        size: "lg",
+                      })}
+                    >
+                      {d.downloadUrl ? <Download aria-hidden="true" /> : <ExternalLink aria-hidden="true" />}
+                      {d.downloadUrl ? t("distribution.download") : t("distribution.open")}
+                      <span className="sr-only">
+                        {d.title} {tCommon("externalLinkHint")}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("distribution.none")}</p>
+            )}
+          </DetailSection>
+
+          {/* Metadata (§6.3) */}
+          <DetailSection id="metadata" title={t("sections.metadata")}>
+            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+              <Meta label={t("metadata.identifier")}>
+                <span className="font-mono text-xs break-all">{dataset.id}</span>
+              </Meta>
+              <Meta label={t("metadata.creator")}>{dataset.creatorName ?? dataset.contributor.displayName}</Meta>
+              <Meta label={t("metadata.publisher")}>{dataset.publisherName ?? tCommon("notSpecified")}</Meta>
+              <Meta label={t("metadata.issued")}>{dataset.issuedDate ? date(dataset.issuedDate) : tCommon("notSpecified")}</Meta>
+              <Meta label={t("metadata.modified")}>{date(dataset.updatedAt)}</Meta>
+              <Meta label={t("metadata.slodPublished")}>{date(dataset.publishedAt)}</Meta>
+              <Meta label={t("metadata.temporal")}>
+                {formatTemporal(dataset.temporalStart, dataset.temporalEnd, locale) ??
+                  dataset.temporalCoverageNote ??
+                  tCommon("notSpecified")}
+              </Meta>
+              <Meta label={t("metadata.geographic")}>
+                {dataset.geographicCoverage ?? tCommon("notSpecified")}
+                {dataset.spatialGranularity ? ` · ${t("metadata.granularity")}: ${dataset.spatialGranularity}` : ""}
+              </Meta>
+              <Meta label={t("metadata.license")} wide>
+                {dataset.licenseId ? (
+                  dataset.licenseUrl ? (
+                    <a href={dataset.licenseUrl} rel="noopener noreferrer" target="_blank" className="font-medium text-primary underline">
+                      {dataset.licenseName ?? dataset.licenseId}
+                    </a>
+                  ) : (
+                    (dataset.licenseName ?? dataset.licenseId)
+                  )
+                ) : (
+                  <span className="text-warning">{t("licenseUnknown")}</span>
+                )}
+                {dataset.redistributionNotes ? (
+                  <span className="mt-1 block text-muted-foreground">
+                    {t("metadata.redistribution")}: {dataset.redistributionNotes}
+                  </span>
+                ) : null}
+                {dataset.attributionText ? (
+                  <span className="mt-1 block text-muted-foreground">
+                    {t("metadata.attribution")}: {dataset.attributionText}
+                  </span>
+                ) : null}
+              </Meta>
+              <Meta label={t("metadata.language")}>{languageName(dataset.language, locale)}</Meta>
+              {dataset.repositoryExternalId ? (
+                <Meta label={t("metadata.repositoryId")}>
+                  <span className="font-mono text-xs break-all">{dataset.repositoryExternalId}</span>
+                </Meta>
+              ) : null}
+              <Meta label={t("metadata.keywords")} wide>
+                {dataset.keywords.length ? dataset.keywords.join(", ") : tCommon("notSpecified")}
+              </Meta>
+            </dl>
+          </DetailSection>
+
+          {/* Data preview */}
+          <DetailSection id="preview" title={t("sections.preview")}>
+            {preview ? (
+              <ScrollRegion label={t("sections.preview")} className="rounded-xl border">
+                <table className="w-full text-sm">
+                  <caption className="caption-bottom p-3 text-left text-xs text-muted-foreground">
+                    {t("previewCaption", { rows: preview.rows.length })}
+                  </caption>
+                  <thead className="bg-muted/60">
+                    <tr>
+                      {preview.columns.map((c) => (
+                        <th key={c} scope="col" className="px-3 py-2 text-left font-mono text-xs font-semibold">
+                          {c}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {preview.rows.map((row, i) => (
+                      <tr key={i} className="border-t">
+                        {row.map((cell, j) => (
+                          <td key={j} className="px-3 py-2 whitespace-nowrap tabular-nums">
+                            {cell === null ? <span className="text-muted-foreground">—</span> : String(cell)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </ScrollRegion>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("previewNone")}</p>
+            )}
+          </DetailSection>
+
+          {/* Sources (§9.3) */}
+          <DetailSection id="sources" title={t("sections.sources")} description={t("sourcesIntro")}>
+            {publicSources.length > 0 ? (
+              <ul className="space-y-3">
+                {publicSources.map((s) => (
+                  <li key={s.id} className="rounded-xl border p-4">
+                    <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                      {tEnums(`DatasetSourceRole.${s.role}`)}
+                    </p>
+                    <p className="mt-1 font-medium">
+                      <Link href={`/sources/${s.source.slug}`} className="hover:underline">
+                        {s.source.name}
+                        {s.source.acronym ? ` (${s.source.acronym})` : ""}
+                      </Link>
+                    </p>
+                    {s.publication ? (
+                      <p className="mt-1 text-sm">
+                        {s.publication.title}
+                        {s.publication.publicationYear ? ` (${s.publication.publicationYear})` : ""}
+                        {" · "}
+                        <a href={s.publication.url} rel="noopener noreferrer nofollow" target="_blank" className="text-primary underline">
+                          {t("openPublication")}
+                          <span className="sr-only"> {tCommon("externalLinkHint")}</span>
+                        </a>
+                      </p>
+                    ) : null}
+                    {s.pageReference || s.tableReference ? (
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {[
+                          s.pageReference && t("pageReference", { ref: s.pageReference }),
+                          s.tableReference && t("tableReference", { ref: s.tableReference }),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    ) : null}
+                    {s.notes ? <p className="mt-1 text-sm text-muted-foreground">{s.notes}</p> : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("sourcesNone")}</p>
+            )}
+          </DetailSection>
+
+          {/* Methodology */}
+          <DetailSection id="methodology" title={t("sections.methodology")}>
+            {hasMethodology ? (
+              <dl className="space-y-5">
+                {methodology
+                  .filter(([, v]) => v)
+                  .map(([key, value]) => (
+                    <div key={key}>
+                      <dt className="font-semibold">{t(`methodology.${key}`)}</dt>
+                      <dd className="mt-1 text-muted-foreground">
+                        <Markdown>{value as string}</Markdown>
+                      </dd>
+                    </div>
+                  ))}
+              </dl>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("methodology.none")}</p>
+            )}
+          </DetailSection>
+
+          {/* Data dictionary */}
+          <DetailSection id="dictionary" title={t("sections.dictionary")}>
+            {dictionary.length > 0 ? (
+              <ScrollRegion label={t("sections.dictionary")} className="rounded-xl border">
+                <table className="w-full text-sm">
+                  <caption className="sr-only">{t("dictionary.caption")}</caption>
+                  <thead className="bg-muted/60 text-left">
+                    <tr>
+                      <th scope="col" className="px-3 py-2">
+                        {t("dictionary.column")}
+                      </th>
+                      <th scope="col" className="px-3 py-2">
+                        {t("dictionary.type")}
+                      </th>
+                      <th scope="col" className="px-3 py-2">
+                        {t("dictionary.description")}
+                      </th>
+                      <th scope="col" className="px-3 py-2">
+                        {t("dictionary.units")}
+                      </th>
+                      <th scope="col" className="px-3 py-2">
+                        {t("dictionary.allowedValues")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dictionary.map((f) => (
+                      <tr key={f.name} className="border-t align-top">
+                        <th scope="row" className="px-3 py-2 text-left font-mono text-xs font-semibold">
+                          {f.name}
+                        </th>
+                        <td className="px-3 py-2 font-mono text-xs">{f.type}</td>
+                        <td className="px-3 py-2">{f.description ?? "—"}</td>
+                        <td className="px-3 py-2">{f.units ?? "—"}</td>
+                        <td className="px-3 py-2">{f.allowedValues ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </ScrollRegion>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("dictionary.none")}</p>
+            )}
+          </DetailSection>
+
+          {/* Quality report (§8) */}
+          <DetailSection id="quality" title={t("sections.quality")}>
+            <div className="space-y-4">
+              <div className="rounded-xl border p-4">
+                <p className="text-sm font-medium">{t("quality.level")}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <VerificationBadge level={dataset.verificationLevel} />
+                  <span className="text-sm text-muted-foreground">
+                    {tEnums(`VerificationLevelDescription.${dataset.verificationLevel}`)}
+                  </span>
+                </div>
+                {latestVerification ? (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {t("quality.verifiedOn", {
+                      date: date(latestVerification.createdAt),
+                    })}
+                  </p>
+                ) : null}
+                <p className="mt-3 text-xs text-muted-foreground">{t("quality.noGovernmentEndorsement")}</p>
+              </div>
+              {latestRun ? (
+                <div className="rounded-xl border">
+                  <p className="border-b p-4 text-sm">
+                    {t("quality.lastRun", {
+                      date: latestRun.finishedAt ? date(latestRun.finishedAt) : "—",
+                      version: latestRun.validatorVersion,
+                    })}
+                    <br />
+                    <span className="text-muted-foreground">{runSummaryText(latestRun.summary, t)}</span>
+                  </p>
+                  <ScrollRegion label={t("sections.quality")}>
+                    <table className="w-full text-sm">
+                      <thead className="text-left text-muted-foreground">
+                        <tr>
+                          <th scope="col" className="px-4 py-2 font-medium">
+                            {t("quality.check")}
+                          </th>
+                          <th scope="col" className="px-4 py-2 font-medium">
+                            {t("quality.outcome")}
+                          </th>
+                          <th scope="col" className="px-4 py-2 font-medium">
+                            {t("quality.message")}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {latestRun.results.map((r) => (
+                          <tr key={r.id} className="border-t align-top">
+                            <th scope="row" className="px-4 py-2 text-left font-mono text-xs font-normal">
+                              {r.checkKey}
+                            </th>
+                            <td className="px-4 py-2">
+                              <Badge variant={r.outcome === "PASS" ? "default" : r.outcome === "WARN" ? "warning" : "outline"}>
+                                {tEnums(`ValidationOutcome.${r.outcome}`)}
+                              </Badge>
+                            </td>
+                            <td className="px-4 py-2 text-muted-foreground">{r.message ?? "—"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </ScrollRegion>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">{t("quality.noRuns")}</p>
+              )}
+            </div>
+          </DetailSection>
+
+          {/* Versions */}
+          <DetailSection id="versions" title={t("sections.versions")}>
+            {dataset.versions.length > 0 ? (
+              <ScrollRegion label={t("sections.versions")} className="rounded-xl border">
+                <table className="w-full text-sm">
+                  <caption className="sr-only">{t("versions.caption")}</caption>
+                  <thead className="bg-muted/60 text-left">
+                    <tr>
+                      <th scope="col" className="px-3 py-2">
+                        {t("versions.version")}
+                      </th>
+                      <th scope="col" className="px-3 py-2">
+                        {t("versions.date")}
+                      </th>
+                      <th scope="col" className="px-3 py-2">
+                        {t("versions.notes")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dataset.versions.map((v) => (
+                      <tr key={v.id} className="border-t align-top">
+                        <th scope="row" className="px-3 py-2 text-left font-mono text-xs">
+                          {v.version}
+                        </th>
+                        <td className="px-3 py-2 whitespace-nowrap">{date(v.publishedAt)}</td>
+                        <td className="px-3 py-2 text-muted-foreground">{v.releaseNotes ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </ScrollRegion>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("versions.none")}</p>
+            )}
+          </DetailSection>
+
+          {/* Citation */}
+          <DetailSection id="citation" title={t("sections.citation")}>
+            <div className="space-y-4">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold">{t("citation.plain")}</h3>
+                  <CopyButton text={plain} label={tCommon("copy")} variant="ghost" />
+                </div>
+                <p className="mt-2 rounded-lg border bg-muted/40 p-3 text-sm">{plain}</p>
+              </div>
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold">{t("citation.bibtex")}</h3>
+                  <CopyButton text={bibtex} label={tCommon("copy")} variant="ghost" />
+                </div>
+                <ScrollRegion label={t("citation.bibtex")} className="mt-2 rounded-lg border bg-muted/40">
+                  <pre className="p-3 font-mono text-xs">{bibtex}</pre>
+                </ScrollRegion>
+              </div>
+            </div>
+          </DetailSection>
+        </div>
+
+        {/* Sidebar: actions (§6.2) + on-page navigation */}
+        <aside className="space-y-6 lg:sticky lg:top-20 lg:self-start">
+          <section aria-labelledby="actions-heading" className="rounded-xl border bg-card p-4">
+            <h2 id="actions-heading" className="text-sm font-semibold">
+              {t("actions.heading")}
+            </h2>
+            <div className="mt-3 flex flex-col gap-2">
+              {dataset.repositoryUrl && dataset.hostingProvider ? (
+                <a href={`/api/out/repository/${dataset.id}`} rel="nofollow noopener" className={buttonVariants({ size: "lg" })}>
+                  <ExternalLink aria-hidden="true" />
+                  {t("actions.openRepository", {
+                    provider: tEnums(`HostingProvider.${dataset.hostingProvider}`),
+                  })}
+                  <span className="sr-only">{tCommon("externalLinkHint")}</span>
+                </a>
+              ) : null}
+              {dataset.distributions.length > 0 ? (
+                <a href="#distributions" className={buttonVariants({ variant: "outline", size: "lg" })}>
+                  <Download aria-hidden="true" />
+                  {t("actions.download")}
+                </a>
+              ) : null}
+              <CopyButton text={plain} label={t("actions.copyCitation")} />
+              <CopyButton text={canonicalUrl} label={t("actions.copyUrl")} />
+              <details className="group rounded-lg">
+                <summary
+                  className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+                >
+                  <Flag aria-hidden="true" />
+                  {t("actions.reportProblem")}
+                </summary>
+                <p className="mt-2 rounded-lg bg-muted p-3 text-xs text-muted-foreground">{t("actions.reportProblemNotice")}</p>
+              </details>
+            </div>
+          </section>
+          <nav aria-labelledby="toc-heading" className="hidden rounded-xl border bg-card p-4 lg:block">
+            <h2 id="toc-heading" className="text-sm font-semibold">
+              {t("sectionsNav")}
+            </h2>
+            <ul className="mt-2 space-y-1 text-sm">
+              {SECTION_IDS.map((id) => (
+                <li key={id}>
+                  <a href={`#${id}`} className="block rounded px-2 py-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                    {t(`sections.${id}`)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+function DetailSection({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id: string;
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-24">
+      <h2 id={`${id}-heading`} className="text-xl font-semibold tracking-tight">
+        {title}
+      </h2>
+      {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+function Meta({ label, children, wide = false }: { label: string; children: React.ReactNode; wide?: boolean }) {
+  return (
+    <div className={wide ? "sm:col-span-2" : undefined}>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-sm">{children}</dd>
+    </div>
+  );
+}
+
+function languageName(code: string, locale: string) {
+  try {
+    return new Intl.DisplayNames([locale], { type: "language" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+type Translator = Awaited<ReturnType<typeof getTranslations<"Dataset">>>;
+
+function runSummaryText(summary: unknown, t: Translator) {
+  const s = (summary ?? {}) as Record<string, number>;
+  return t("quality.summary", {
+    passed: s.passed ?? 0,
+    warnings: s.warnings ?? 0,
+    failed: s.failed ?? 0,
+  });
+}
+
+/** schema.org Dataset JSON-LD (Google Dataset Search). DCAT export is Phase 2. */
+function datasetJsonLd(d: DatasetDetail, url: string) {
+  const temporal =
+    d.temporalStart || d.temporalEnd
+      ? `${d.temporalStart?.toISOString().slice(0, 10) ?? ".."}/${d.temporalEnd?.toISOString().slice(0, 10) ?? ".."}`
+      : undefined;
+  return {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    "@id": url,
+    url,
+    name: d.title,
+    description: d.summary.length >= 50 ? d.summary : `${d.summary} ${d.description}`.slice(0, 5000),
+    identifier: d.id,
+    version: d.version,
+    keywords: d.keywords,
+    inLanguage: d.language,
+    license: d.licenseUrl ?? undefined,
+    // Creator type (person vs organisation) and access cost are not recorded,
+    // so they are omitted rather than guessed. Authors appear in the citation.
+    datePublished: d.publishedAt.toISOString(),
+    dateModified: d.updatedAt.toISOString(),
+    temporalCoverage: temporal,
+    spatialCoverage: d.geographicCoverage
+      ? { "@type": "Place", name: `${d.geographicCoverage}, Sri Lanka` }
+      : { "@type": "Place", name: "Sri Lanka" },
+    // d.sources is already limited to public sources and public publications.
+    isBasedOn: d.sources.flatMap((s) => (s.publication ? [s.publication.url] : [])),
+    distribution: d.distributions.map((dist) => ({
+      "@type": "DataDownload",
+      name: dist.title,
+      encodingFormat: dist.mediaType ?? dist.format,
+      contentUrl: dist.downloadUrl ?? dist.accessUrl,
+    })),
+    includedInDataCatalog: {
+      "@type": "DataCatalog",
+      name: "Sri Lanka Open Data Directory (SLOD)",
+    },
+  };
+}

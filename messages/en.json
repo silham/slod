@@ -1,0 +1,490 @@
+{
+  "Meta": {
+    "siteName": "SLOD",
+    "siteFullName": "Sri Lanka Open Data Directory",
+    "tagline": "Discover Sri Lanka's Data.",
+    "defaultDescription": "SLOD is an independent, community-driven directory of structured datasets about Sri Lanka, with transparent provenance, licensing and review.",
+    "titleTemplate": "%s · SLOD"
+  },
+  "Common": {
+    "skipToContent": "Skip to main content",
+    "loading": "Loading…",
+    "notAvailable": "Not available",
+    "notSpecified": "Not specified",
+    "unknown": "Unknown",
+    "viewAll": "View all",
+    "learnMore": "Learn more",
+    "search": "Search",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copy failed",
+    "close": "Close",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {total}",
+    "pagination": "Pagination",
+    "externalLinkHint": "(opens external site)",
+    "datasetsCount": "{count, plural, =0 {No datasets} one {# dataset} other {# datasets}}",
+    "publicationsCount": "{count, plural, =0 {No publications} one {# publication} other {# publications}}",
+    "independenceNotice": "SLOD is an independent initiative. It is not an official Government of Sri Lanka service, and listing a dataset does not imply government endorsement.",
+    "theme": {
+      "toggle": "Toggle colour theme",
+      "light": "Light",
+      "dark": "Dark"
+    }
+  },
+  "Nav": {
+    "label": "Main",
+    "home": "Home",
+    "datasets": "Explore Datasets",
+    "categories": "Categories",
+    "sources": "Sources",
+    "contribute": "Contribute",
+    "about": "About",
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "dashboard": "Dashboard",
+    "signOut": "Sign out",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
+  },
+  "Footer": {
+    "explore": "Explore",
+    "contribute": "Contribute",
+    "about": "About SLOD",
+    "policies": "Policies",
+    "contributors": "Contributors",
+    "methodology": "Methodology",
+    "submissionGuidelines": "Submission guidelines",
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy",
+    "licensing": "Licensing and Attribution",
+    "takedown": "Copyright and Takedown",
+    "reviewPolicy": "Dataset Review Policy",
+    "corrections": "Corrections and Retractions",
+    "copyright": "© {year} SLOD contributors. Catalogue metadata is provided as described in our licensing policy.",
+    "contributorGuidelines": "Contributor guidelines"
+  },
+  "Enums": {
+    "VerificationLevel": {
+      "COMMUNITY_SUBMITTED": "Community Submitted",
+      "METADATA_REVIEWED": "Metadata Reviewed",
+      "DATA_VALIDATED": "Data Validated"
+    },
+    "VerificationLevelDescription": {
+      "COMMUNITY_SUBMITTED": "Metadata and source information supplied by the contributor.",
+      "METADATA_REVIEWED": "SLOD has reviewed the documentation, provenance and licensing information.",
+      "DATA_VALIDATED": "SLOD has also inspected the data structure and run documented quality checks."
+    },
+    "HostingProvider": {
+      "HUGGING_FACE": "Hugging Face",
+      "GITHUB": "GitHub",
+      "ZENODO": "Zenodo",
+      "HTTP": "Web (HTTP)",
+      "SLOD": "SLOD storage"
+    },
+    "InstitutionType": {
+      "GOVERNMENT_MINISTRY": "Government ministry",
+      "GOVERNMENT_DEPARTMENT": "Government department",
+      "STATUTORY_BODY": "Statutory body",
+      "CENTRAL_BANK": "Central bank",
+      "PROVINCIAL_COUNCIL": "Provincial council",
+      "LOCAL_AUTHORITY": "Local authority",
+      "UNIVERSITY": "University",
+      "RESEARCH_INSTITUTE": "Research institute",
+      "INTERNATIONAL_ORGANIZATION": "International organisation",
+      "NON_GOVERNMENTAL_ORGANIZATION": "Non-governmental organisation",
+      "PRIVATE_SECTOR": "Private sector",
+      "OTHER": "Other"
+    },
+    "PublicationType": {
+      "ANNUAL_REPORT": "Annual report",
+      "STATISTICAL_BULLETIN": "Statistical bulletin",
+      "CENSUS": "Census",
+      "SURVEY_REPORT": "Survey report",
+      "GAZETTE": "Gazette",
+      "STATISTICAL_ABSTRACT": "Statistical abstract",
+      "DATASET": "Dataset",
+      "WEB_PAGE": "Web page",
+      "OTHER": "Other"
+    },
+    "DistributionKind": {
+      "DATA": "Data",
+      "DOCUMENTATION": "Documentation",
+      "SOURCE_DOCUMENT": "Original source document",
+      "CODE": "Code"
+    },
+    "AvailabilityStatus": {
+      "UNKNOWN": "Not yet checked",
+      "AVAILABLE": "Available",
+      "UNAVAILABLE": "Unavailable",
+      "ERROR": "Check failed"
+    },
+    "DatasetSourceRole": {
+      "PRIMARY": "Primary source",
+      "SUPPLEMENTARY": "Supplementary source",
+      "REFERENCE": "Reference"
+    },
+    "ValidationOutcome": {
+      "PASS": "Passed",
+      "WARN": "Warning",
+      "FAIL": "Failed",
+      "SKIPPED": "Skipped",
+      "ERROR": "Error"
+    }
+  },
+  "Home": {
+    "heroTitle": "Discover Sri Lanka's Data.",
+    "heroDescription": "Explore structured datasets about Sri Lanka, collected from public sources and independent contributors.",
+    "searchLabel": "Search datasets",
+    "searchPlaceholder": "Search by topic, institution or keyword",
+    "exploreDatasets": "Explore datasets",
+    "contributeDataset": "Contribute a dataset",
+    "statsHeading": "The catalogue today",
+    "stats": {
+      "datasets": "Published datasets",
+      "contributors": "Contributors",
+      "sources": "Source institutions",
+      "categories": "Categories"
+    },
+    "categoriesHeading": "Browse by category",
+    "featuredHeading": "Featured datasets",
+    "recentHeading": "Recently published",
+    "updatedHeading": "Recently updated",
+    "sourcesHeading": "Featured sources",
+    "sourcesDescription": "Original publishers whose reports and statistics underpin datasets in the catalogue.",
+    "contributorsHeading": "Contributor highlights",
+    "emptyDatasets": "No datasets have been published yet. Be the first to contribute one.",
+    "emptySources": "No source institutions have been listed yet.",
+    "emptyContributors": "Contributors will appear here once their first dataset is published.",
+    "howHeading": "How SLOD works",
+    "howSteps": {
+      "discover": {
+        "title": "Discover",
+        "body": "Search and filter datasets about Sri Lanka from many hosts in one place, each with a permanent page."
+      },
+      "understand": {
+        "title": "Understand",
+        "body": "Every listing documents where the data came from, how it was prepared, its licence and known limitations."
+      },
+      "access": {
+        "title": "Access",
+        "body": "Data stays where it is published — on Hugging Face, GitHub, Zenodo or the original website — and SLOD links you to it."
+      }
+    },
+    "contributeHeading": "How to contribute",
+    "contributeSteps": {
+      "account": "Create a free account and verify your email.",
+      "submit": "Register a dataset hosted elsewhere, or upload files if you have no repository.",
+      "document": "Describe its sources, methodology and licence.",
+      "review": "SLOD reviewers check provenance and licensing before publication."
+    },
+    "aboutHeading": "About SLOD",
+    "aboutBody": "SLOD is an independent, community-driven directory. It does not replace official data portals: it connects datasets, the publications they come from, and the people who prepare them, so that information about Sri Lanka is easier to find, understand and reuse."
+  },
+  "Datasets": {
+    "title": "Explore datasets",
+    "description": "Search and filter structured datasets about Sri Lanka.",
+    "searchLabel": "Search datasets",
+    "searchPlaceholder": "Search titles, descriptions, keywords, institutions…",
+    "filtersHeading": "Filters",
+    "applyFilters": "Apply filters",
+    "clearFilters": "Clear all",
+    "any": "Any",
+    "resultsCount": "{count, plural, =0 {No datasets found} one {# dataset} other {# datasets}}",
+    "resultsFor": "for “{query}”",
+    "noResults": "No datasets match your search.",
+    "noResultsHint": "Try fewer filters or different keywords.",
+    "sortLabel": "Sort by",
+    "sort": {
+      "relevance": "Relevance",
+      "recent": "Recently published",
+      "updated": "Recently updated",
+      "title": "Alphabetical"
+    },
+    "filters": {
+      "category": "Category",
+      "subcategory": "Subcategory",
+      "source": "Source institution",
+      "contributor": "Contributor",
+      "format": "File format",
+      "license": "Licence",
+      "verification": "Verification status",
+      "publishedFrom": "Published from",
+      "publishedTo": "Published to",
+      "updatedFrom": "Updated from",
+      "updatedTo": "Updated to",
+      "geo": "Geographic coverage",
+      "year": "Covers year",
+      "yearPlaceholder": "e.g. 2019",
+      "host": "Hosting provider",
+      "publicationDate": "Publication date",
+      "updatedDate": "Last updated"
+    },
+    "card": {
+      "category": "Category",
+      "contributor": "Contributed by {name}",
+      "source": "Source: {name}",
+      "published": "Published {date}",
+      "formats": "Formats"
+    }
+  },
+  "Dataset": {
+    "breadcrumb": "Datasets",
+    "version": "Version {version}",
+    "lastUpdated": "Last updated {date}",
+    "contributedBy": "Contributed by",
+    "actions": {
+      "heading": "Access this dataset",
+      "openRepository": "Open repository on {provider}",
+      "download": "Download",
+      "copyCitation": "Copy citation",
+      "copyUrl": "Copy dataset URL",
+      "reportProblem": "Report a problem",
+      "reportProblemNotice": "Problem reports open when contributor accounts launch. Until then, see the Corrections and Retractions Policy for how errors are handled."
+    },
+    "sectionsNav": "On this page",
+    "sections": {
+      "overview": "Overview",
+      "distributions": "Files and links",
+      "metadata": "Metadata",
+      "preview": "Data preview",
+      "sources": "Sources",
+      "methodology": "Methodology",
+      "dictionary": "Data dictionary",
+      "quality": "Quality report",
+      "versions": "Versions",
+      "citation": "Citation"
+    },
+    "useCases": "Intended use cases",
+    "metadata": {
+      "identifier": "Dataset identifier",
+      "creator": "Creator",
+      "publisher": "Publisher",
+      "issued": "Publication date",
+      "modified": "Last updated",
+      "temporal": "Temporal coverage",
+      "geographic": "Geographic coverage",
+      "granularity": "Spatial granularity",
+      "license": "Licence",
+      "attribution": "Required attribution",
+      "redistribution": "Redistribution notes",
+      "language": "Language",
+      "keywords": "Keywords",
+      "category": "Category",
+      "repositoryId": "Repository identifier",
+      "slodPublished": "Listed on SLOD"
+    },
+    "licenseUnknown": "Licence not stated. Check the original source before reusing this data.",
+    "distribution": {
+      "format": "Format",
+      "host": "Hosted on",
+      "size": "Size",
+      "status": "Availability",
+      "lastChecked": "Last checked {date}",
+      "open": "Open",
+      "download": "Download",
+      "none": "No files or links have been registered for this dataset."
+    },
+    "availabilityNotice": "The external repository could not be reached at the last check. The listing remains available; please try the link again later.",
+    "previewCaption": "Sample of {rows, plural, one {# row} other {# rows}} provided with this listing. It may not reflect the full dataset.",
+    "previewNone": "No preview is available for this dataset.",
+    "sourcesIntro": "Original publications and institutions this dataset is derived from.",
+    "sourcesNone": "No original sources have been recorded.",
+    "pageReference": "Pages: {ref}",
+    "tableReference": "Table: {ref}",
+    "openPublication": "Open original document",
+    "methodology": {
+      "extraction": "Extraction method",
+      "transformation": "Transformation process",
+      "cleaning": "Cleaning procedures",
+      "assumptions": "Assumptions",
+      "limitations": "Limitations",
+      "knownIssues": "Known issues",
+      "none": "The contributor has not documented the methodology yet."
+    },
+    "dictionary": {
+      "caption": "Columns in this dataset",
+      "column": "Column",
+      "type": "Type",
+      "description": "Description",
+      "units": "Units",
+      "allowedValues": "Allowed values",
+      "none": "No data dictionary has been provided."
+    },
+    "quality": {
+      "level": "Verification level",
+      "noGovernmentEndorsement": "Verification describes SLOD's own review. It does not imply endorsement by the original publisher or the Government of Sri Lanka.",
+      "lastRun": "Latest automated validation: {date} (validator {version})",
+      "summary": "{passed} passed · {warnings} warnings · {failed} failed",
+      "noRuns": "Automated validation has not been run for this dataset yet.",
+      "check": "Check",
+      "outcome": "Result",
+      "message": "Details",
+      "verifiedOn": "Verification recorded {date}"
+    },
+    "versions": {
+      "caption": "Release history",
+      "version": "Version",
+      "date": "Date",
+      "notes": "Notes",
+      "none": "No release history recorded."
+    },
+    "citation": {
+      "plain": "Plain text",
+      "bibtex": "BibTeX",
+      "publisherName": "Sri Lanka Open Data Directory (SLOD)",
+      "datasetLabel": "Data set",
+      "accessed": "Accessed {date}"
+    }
+  },
+  "Categories": {
+    "title": "Categories",
+    "description": "Browse datasets about Sri Lanka by subject area.",
+    "subcategories": "Subcategories",
+    "browseDatasets": "Browse datasets in {name}",
+    "datasetsHeading": "Recent datasets",
+    "empty": "No datasets have been published in this category yet."
+  },
+  "Sources": {
+    "title": "Sources",
+    "description": "Government institutions and other original publishers of data about Sri Lanka.",
+    "type": "Institution type",
+    "website": "Official website",
+    "contact": "Contact",
+    "email": "Email",
+    "phone": "Phone",
+    "address": "Address",
+    "subjects": "Subject areas",
+    "publicationsHeading": "Publications",
+    "publicationsNone": "No publications have been registered for this institution yet.",
+    "datasetsHeading": "Related datasets",
+    "datasetsNone": "No published datasets reference this institution yet.",
+    "lastReviewed": "Listing last reviewed {date}",
+    "notReviewed": "Listing not yet reviewed",
+    "empty": "No source institutions have been listed yet.",
+    "publication": {
+      "year": "Year",
+      "type": "Type",
+      "format": "Format",
+      "coverage": "Coverage"
+    },
+    "attributionNote": "Information about this institution is compiled by SLOD from public sources. SLOD is not affiliated with it."
+  },
+  "Contributors": {
+    "title": "Contributors",
+    "description": "People and teams who document and publish datasets on SLOD.",
+    "empty": "No contributors yet.",
+    "organization": "Organisation",
+    "affiliationUnverified": "Self-reported, not verified",
+    "affiliationVerified": "Verified affiliation",
+    "website": "Website",
+    "github": "GitHub",
+    "huggingface": "Hugging Face",
+    "datasetsHeading": "Published datasets",
+    "datasetsNone": "No published datasets yet.",
+    "historyHeading": "Contribution history",
+    "historyItem": "Published version {version} of {title}",
+    "memberSince": "Member since {date}"
+  },
+  "Contribute": {
+    "title": "Contribute a dataset",
+    "description": "Help make data about Sri Lanka easier to find, understand and reuse.",
+    "intro": "Anyone can submit a dataset to SLOD. Submissions are reviewed before they are published, so the catalogue stays trustworthy.",
+    "waysHeading": "Ways to contribute",
+    "ways": {
+      "repository": {
+        "title": "Register an existing repository",
+        "body": "Link a dataset you have published on Hugging Face, GitHub, Zenodo or another public website. It stays where it is; SLOD catalogues it."
+      },
+      "upload": {
+        "title": "Upload files",
+        "body": "No repository? Upload CSV, XLSX, JSON, Parquet or ZIP files and SLOD will host them after security and integrity checks."
+      },
+      "source": {
+        "title": "Suggest a government source",
+        "body": "Point us to institutions, annual reports, statistical bulletins or existing government datasets that should be catalogued."
+      }
+    },
+    "needHeading": "What you will need",
+    "need": {
+      "title": "A clear title and description",
+      "source": "The original source of the data, where applicable",
+      "license": "The licence or reuse conditions",
+      "methodology": "How the data was extracted, transformed and cleaned (recommended)",
+      "dictionary": "A data dictionary describing each column (recommended)"
+    },
+    "reviewHeading": "What happens after you submit",
+    "review": "A reviewer checks relevance, attribution, original sources, licensing, methodology, structure, possible duplicates and any sensitive information. You can track the status of every submission from your dashboard.",
+    "cta": "Start a submission",
+    "ctaSignedOut": "Create an account to contribute",
+    "comingSoon": "Online submission opens in the next release. Create an account now and you will be able to submit as soon as it launches."
+  },
+  "Auth": {
+    "signInTitle": "Sign in to SLOD",
+    "signUpTitle": "Create your SLOD account",
+    "signInDescription": "Contributors sign in to submit and manage datasets. Browsing the catalogue never requires an account.",
+    "signUpDescription": "An account lets you submit datasets, track their review and maintain your contributor profile.",
+    "name": "Name",
+    "email": "Email address",
+    "password": "Password",
+    "passwordHint": "At least 10 characters.",
+    "signIn": "Sign in",
+    "signUp": "Create account",
+    "orMagicLink": "Or get a sign-in link by email",
+    "sendMagicLink": "Email me a sign-in link",
+    "magicLinkSent": "If an account can be created or found for that address, a sign-in link is on its way. Check your inbox.",
+    "verificationSent": "Check your inbox: we sent a link to verify your email address. You can sign in once it is verified.",
+    "continueWithGithub": "Continue with GitHub",
+    "continueWithGoogle": "Continue with Google",
+    "haveAccount": "Already have an account?",
+    "noAccount": "New to SLOD?",
+    "forgotPassword": "Forgot your password? Use an emailed sign-in link instead.",
+    "errorGeneric": "Something went wrong. Please try again.",
+    "errorInvalidCredentials": "Email or password is incorrect.",
+    "errorEmailNotVerified": "Please verify your email address first. We have sent a new verification link.",
+    "submitting": "Please wait…"
+  },
+  "Dashboard": {
+    "title": "Your dashboard",
+    "welcome": "Welcome, {name}.",
+    "role": "Your role: {role}",
+    "emailUnverified": "Your email address is not verified yet. Verify it to submit datasets.",
+    "profileLink": "View your public profile",
+    "submissionsHeading": "Your submissions",
+    "submissionsSoon": "Dataset submission and status tracking arrive in the next release.",
+    "roles": {
+      "contributor": "Contributor",
+      "reviewer": "Reviewer",
+      "editor": "Editor",
+      "admin": "Administrator",
+      "super_admin": "Super administrator"
+    }
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "description": "The page you are looking for does not exist or is no longer available.",
+    "backHome": "Back to the homepage",
+    "searchDatasets": "Search datasets"
+  },
+  "Error": {
+    "title": "Something went wrong",
+    "description": "An unexpected error occurred. Please try again.",
+    "retry": "Try again"
+  },
+  "Pages": {
+    "about": {
+      "title": "About SLOD",
+      "description": "SLOD is an independent, community-driven directory of datasets about Sri Lanka."
+    },
+    "methodology": {
+      "title": "Data methodology",
+      "description": "How SLOD reviews, validates and documents datasets."
+    },
+    "policy": {
+      "draftNotice": "This policy is a working draft published for transparency. It will be finalised before contributor accounts launch.",
+      "breadcrumb": "Policies",
+      "otherPolicies": "Other policies"
+    }
+  }
+}
