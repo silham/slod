@@ -2,7 +2,13 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
-import { publicContributorWhere, publicPublicationWhere, publicSourceWhere, publishedDatasetWhere } from "./published";
+import {
+  contributorVisibilitySelect,
+  publicContributorWhere,
+  publicPublicationWhere,
+  publicSourceWhere,
+  publishedDatasetWhere,
+} from "./published";
 
 /**
  * Public catalogue reads. Every function here:
@@ -25,7 +31,7 @@ export const datasetCardSelect = {
   publishedAt: true,
   updatedAt: true,
   category: { select: { slug: true, name: true } },
-  contributor: { select: { username: true, displayName: true } },
+  contributor: { select: { username: true, displayName: true, ...contributorVisibilitySelect } },
   sources: {
     where: { source: publicSourceWhere },
     orderBy: [{ role: "asc" }, { createdAt: "asc" }],
@@ -422,7 +428,7 @@ const datasetDetailSelect = {
     select: {
       username: true,
       displayName: true,
-      isPublic: true,
+      ...contributorVisibilitySelect,
       affiliationText: true,
       affiliationVerifiedAt: true,
     },

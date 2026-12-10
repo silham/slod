@@ -3,7 +3,13 @@ import { cacheLife, cacheTag } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
 import { CATALOGUE_TAG, datasetCardSelect, toCard, type DatasetCard } from "@/server/modules/catalogue/queries";
-import { publicSourceWhere, publishedDatasetWhere, PUBLISHED_DATASET_SQL } from "@/server/modules/catalogue/published";
+import {
+  PUBLIC_CONTRIBUTOR_SQL,
+  publicContributorWhere,
+  publicSourceWhere,
+  publishedDatasetWhere,
+  PUBLISHED_DATASET_SQL,
+} from "@/server/modules/catalogue/published";
 import { escapeLike, PAGE_SIZE, prefixTsQuery, type DiscoveryQuery } from "./params";
 
 export type SearchResult = {
@@ -69,7 +75,7 @@ export async function searchDatasets(query: DiscoveryQuery): Promise<SearchResul
   }
   if (query.contributor) {
     conditions.push(
-      Prisma.sql`d.contributor_id = (SELECT id FROM contributor_profiles WHERE username = ${query.contributor} AND is_public)`,
+      Prisma.sql`d.contributor_id = (SELECT cp.id FROM contributor_profiles cp WHERE cp.username = ${query.contributor} AND ${Prisma.raw(PUBLIC_CONTRIBUTOR_SQL)})`,
     );
   }
   if (query.format) {
@@ -106,13 +112,14 @@ export async function searchDatasets(query: DiscoveryQuery): Promise<SearchResul
     title: Prisma.sql`lower(d.title) ASC, d.id`,
   }[query.sort];
 
-  const offset = (query.page - 1) * PAGE_SIZE;
+  const pageSize = query.pageSize ?? PAGE_SIZE;
+  const offset = (query.page - 1) * pageSize;
   const rows = await db.$queryRaw<{ id: string; total: bigint }[]>(Prisma.sql`
     SELECT d.id, COUNT(*) OVER () AS total, ${rankExpr} AS rank
     FROM datasets d
     WHERE ${Prisma.join(conditions, " AND ")}
     ORDER BY ${orderBy}
-    LIMIT ${PAGE_SIZE} OFFSET ${offset}
+    LIMIT ${pageSize} OFFSET ${offset}
   `);
 
   let total = rows.length > 0 ? Number(rows[0].total) : 0;
@@ -137,8 +144,8 @@ export async function searchDatasets(query: DiscoveryQuery): Promise<SearchResul
     items,
     total,
     page: query.page,
-    pageSize: PAGE_SIZE,
-    pageCount: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+    pageSize,
+    pageCount: Math.max(1, Math.ceil(total / pageSize)),
   };
 }
 
@@ -166,7 +173,7 @@ export async function getFilterOptions() {
       select: { slug: true, name: true },
     }),
     db.contributorProfile.findMany({
-      where: { isPublic: true, datasets: { some: publishedDatasetWhere } },
+      where: { ...publicContributorWhere, datasets: { some: publishedDatasetWhere } },
       orderBy: { displayName: "asc" },
       select: { username: true, displayName: true },
     }),

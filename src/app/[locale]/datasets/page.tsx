@@ -9,13 +9,26 @@ import { Pagination } from "@/components/catalogue/pagination";
 import { SearchForm } from "@/components/catalogue/search-form";
 import { FilterForm } from "@/components/discovery/filter-form";
 import { SortLinks } from "@/components/discovery/sort-links";
-import { parseDiscoveryParams, toSearchParams } from "@/server/modules/discovery/params";
+import { hasActiveFilters, parseDiscoveryParams, toSearchParams } from "@/server/modules/discovery/params";
 import { getFilterOptions, searchDatasets } from "@/server/modules/discovery/search";
 
-export async function generateMetadata({ params }: PageProps<"/[locale]/datasets">): Promise<Metadata> {
+/**
+ * The unfiltered first page is the canonical, indexable listing. Searches,
+ * filters, sorts and later pages stay crawlable (follow) but are not indexed:
+ * they are near-endless permutations of the same records.
+ */
+export async function generateMetadata({ params, searchParams }: PageProps<"/[locale]/datasets">): Promise<Metadata> {
   const locale = asLocale((await params).locale);
   const t = await getTranslations({ locale, namespace: "Datasets" });
-  return { title: t("title"), description: t("description") };
+  // Decided from the parsed state, so stray parameters (utm_source, malformed values) do not de-index the listing.
+  const query = parseDiscoveryParams(await searchParams);
+  const hasQuery = hasActiveFilters(query) || query.page > 1 || query.sort !== "recent";
+  return {
+    title: t("title"),
+    description: t("description"),
+    alternates: { canonical: "/datasets" },
+    ...(hasQuery ? { robots: { index: false, follow: true } } : {}),
+  };
 }
 
 /**

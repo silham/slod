@@ -27,3 +27,14 @@ export const publicContributorWhere = {
   isPublic: true,
   user: { OR: [{ banned: false }, { banned: null }] },
 } as const satisfies Prisma.ContributorProfileWhereInput;
+
+/** Fields `isContributorProfilePublic` needs, for selects that embed a contributor. */
+export const contributorVisibilitySelect = { isPublic: true, user: { select: { banned: true } } } as const;
+
+/** Row-level twin of `publicContributorWhere`: may this contributor be linked to and named by username? */
+export function isContributorProfilePublic(c: { isPublic: boolean; user: { banned: boolean | null } }): boolean {
+  return c.isPublic && !c.user.banned;
+}
+
+/** Raw-SQL twin of `publicContributorWhere`. Alias `cp` for contributor_profiles. */
+export const PUBLIC_CONTRIBUTOR_SQL = `cp.is_public AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = cp.user_id AND u.banned)`;

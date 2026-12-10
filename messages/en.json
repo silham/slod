@@ -64,7 +64,8 @@
     "reviewPolicy": "Dataset Review Policy",
     "corrections": "Corrections and Retractions",
     "copyright": "© {year} SLOD contributors. Catalogue metadata is provided as described in our licensing policy.",
-    "contributorGuidelines": "Contributor guidelines"
+    "contributorGuidelines": "Contributor guidelines",
+    "developers": "Public API"
   },
   "Enums": {
     "VerificationLevel": {
@@ -645,6 +646,16 @@
       "draftNotice": "This policy is a working draft published for transparency. It will be finalised before contributor accounts launch.",
       "breadcrumb": "Policies",
       "otherPolicies": "Other policies"
+    },
+    "developers": {
+      "endpoints": "Endpoints",
+      "endpointsIntro": "Every endpoint answers GET with JSON. Paths are relative to {base}.",
+      "parameters": "Query parameters",
+      "required": "required",
+      "noParameters": "No query parameters.",
+      "responses": "Responses",
+      "openapi": "OpenAPI 3.1 description",
+      "openapiHint": "Machine-readable description of every endpoint, for code generators and API clients."
     }
   },
   "Submit": {

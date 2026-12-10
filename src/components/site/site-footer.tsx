@@ -33,6 +33,7 @@ export function SiteFooter() {
       links: [
         { href: "/about", label: tNav("about") },
         { href: "/methodology", label: t("methodology") },
+        { href: "/developers", label: t("developers") },
       ],
     },
     {

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowRight, Building2, Compass, FileSearch, Link2 } from "lucide-react";
 import { Link, getPathname } from "@/i18n/navigation";
@@ -15,6 +16,8 @@ import {
   getRecentDatasets,
   listCategories,
 } from "@/server/modules/catalogue/queries";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const locale = asLocale((await params).locale);

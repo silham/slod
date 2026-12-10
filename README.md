@@ -6,14 +6,14 @@ SLOD is not an official Government of Sri Lanka service. Nothing in the code or 
 
 ## Status
 
-| Milestone                    | Scope                                                                                                       | State   |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------- | ------- |
-| M0 Foundation                | Schema and migrations, auth, i18n, design system, core libraries, seed, CI                                  | Done    |
-| M1 Public read path          | Home, discovery and search, dataset pages, categories, sources, contributors, content pages, usage counters | Done    |
-| M2 Worker and submission     | Python worker, provider adapters, `/submit`, uploads, contributor dashboard                                 | Done¹   |
-| M3 Review and admin          | Review queue, admin pages, audit viewer                                                                     | Done    |
-| M4 Validation and monitoring | Full validation suite, availability checks                                                                  | Done¹   |
-| M5 Public API and SEO        | `/api/v1`, OpenAPI, sitemap, robots                                                                         | Planned |
+| Milestone                    | Scope                                                                                                       | State |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------- | ----- |
+| M0 Foundation                | Schema and migrations, auth, i18n, design system, core libraries, seed, CI                                  | Done  |
+| M1 Public read path          | Home, discovery and search, dataset pages, categories, sources, contributors, content pages, usage counters | Done  |
+| M2 Worker and submission     | Python worker, provider adapters, `/submit`, uploads, contributor dashboard                                 | Done¹ |
+| M3 Review and admin          | Review queue, admin pages, audit viewer                                                                     | Done  |
+| M4 Validation and monitoring | Full validation suite, availability checks                                                                  | Done¹ |
+| M5 Public API and SEO        | `/api/v1`, OpenAPI, sitemap, robots                                                                         | Done  |
 
 ¹ The worker runs locally under Docker Compose. A production host for it has not been chosen yet, so it is not deployed. Without it, validation runs and availability checks stay queued.
 
@@ -61,6 +61,15 @@ Without these, the site still runs: upload buttons report that storage is unavai
 - **Reviewer findings.** These are recorded on the admin dataset page and appear in the public Quality Report.
 
 In development, verification and magic-link emails are printed to the server console when `RESEND_API_KEY` is unset. To bootstrap the first administrator, list the address in `SUPER_ADMIN_EMAILS`. The account is promoted once its email is verified.
+
+### Public API and SEO
+
+- **API.** `/api/v1` serves published records only, as JSON: `datasets`, `datasets/{slug}`, `datasets/{slug}/versions`, `search`, `categories`, `sources`, `sources/{slug}`, `contributors`, `statistics`, and `collections` (501 until Phase 2). Handlers live in `src/app/api/v1/`, shared code in `src/server/api/`. Dataset filters reuse `discovery/` so they match the `/datasets` page. Responses go through explicit serializers in `src/server/api/dto.ts`: a field reaches the API only if it is listed there. Contributors who have not made their profile public are credited by display name only.
+- **Strict parameters and one error shape.** Unknown, repeated or invalid query parameters are a 400 rather than being ignored. Every error is `{ error: { code, message, details? } }`, including 404 for unknown API paths and 405 for methods other than GET.
+- **Rate limits.** Each client may make `API_RATE_LIMIT_PER_MINUTE` requests per minute, keyed by a salted hash of its IP address. Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in production so the limit is shared across serverless instances; without them it is kept per instance, and a warning is logged. The client address comes from the first `X-Forwarded-For` entry, which is correct behind Vercel; behind another proxy, check that the proxy overwrites that header. Responses are not cached by shared caches, because they carry per-client rate-limit headers; the data under them is cached.
+- **Documentation.** The OpenAPI 3.1 document is at `/api/v1/openapi.json` and is built in `src/server/api/openapi.ts`. `/developers` renders it with the guide in `content/en/developers.md`, and `/api/docs` redirects there. `tests/unit/openapi.test.ts` fails if the spec and the route files disagree.
+- **Sitemap and robots.** `/sitemap.xml` lists static pages, policies and published records only. It is cached for hours and refreshed when the catalogue changes. `/robots.txt` keeps crawlers out of account, review and API paths, and out of the whole site on non-production Vercel deployments (`VERCEL_ENV`). Filtered, sorted and paged `/datasets` URLs are `noindex, follow`; the plain listing is canonical.
+- **Site URL.** Canonical URLs, the sitemap, robots and API links use `NEXT_PUBLIC_SITE_URL`, which is read at build time. Set it before building each deployment.
 
 ## Scripts
 

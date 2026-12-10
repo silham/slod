@@ -13,7 +13,7 @@ export const VERIFICATION_LEVELS = ["COMMUNITY_SUBMITTED", "METADATA_REVIEWED", 
 export const HOSTING_PROVIDERS = ["HUGGING_FACE", "GITHUB", "ZENODO", "HTTP", "SLOD"] as const;
 
 export const PAGE_SIZE = 20;
-const MAX_PAGE = 500;
+export const MAX_PAGE = 500;
 
 const slug = z
   .string()
@@ -29,47 +29,67 @@ function optional<T extends z.ZodType>(schema: T) {
   return z.preprocess((v) => (Array.isArray(v) ? v[0] : v), schema.optional().catch(undefined));
 }
 
+/**
+ * The field definitions, shared by the lenient page schema below (invalid
+ * values are dropped) and the strict API schema (invalid values are a 400),
+ * so the two cannot drift.
+ */
+export const discoveryFields = {
+  q: z
+    .string()
+    .trim()
+    .max(200)
+    .transform((s) => (s.length ? s : undefined)),
+  category: slug,
+  subcategory: slug,
+  source: slug,
+  contributor: slug,
+  format: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9.+-]{1,20}$/),
+  license: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9.+-]{1,64}$/),
+  verification: z.enum(VERIFICATION_LEVELS),
+  host: z.enum(HOSTING_PROVIDERS),
+  publishedFrom: isoDate,
+  publishedTo: isoDate,
+  updatedFrom: isoDate,
+  updatedTo: isoDate,
+  geo: z.string().trim().max(100),
+  year: z.coerce.number().int().min(1800).max(2200),
+  sort: z.enum(SORTS),
+  page: z.coerce.number().int().min(1).max(MAX_PAGE),
+};
+
+const f = discoveryFields;
 export const discoverySchema = z.object({
-  q: optional(
-    z
-      .string()
-      .trim()
-      .max(200)
-      .transform((s) => (s.length ? s : undefined)),
-  ),
-  category: optional(slug),
-  subcategory: optional(slug),
-  source: optional(slug),
-  contributor: optional(slug),
-  format: optional(
-    z
-      .string()
-      .trim()
-      .toUpperCase()
-      .regex(/^[A-Z0-9.+-]{1,20}$/),
-  ),
-  license: optional(
-    z
-      .string()
-      .trim()
-      .regex(/^[A-Za-z0-9.+-]{1,64}$/),
-  ),
-  verification: optional(z.enum(VERIFICATION_LEVELS)),
-  host: optional(z.enum(HOSTING_PROVIDERS)),
-  publishedFrom: optional(isoDate),
-  publishedTo: optional(isoDate),
-  updatedFrom: optional(isoDate),
-  updatedTo: optional(isoDate),
-  geo: optional(z.string().trim().max(100)),
-  year: optional(z.coerce.number().int().min(1800).max(2200)),
-  sort: optional(z.enum(SORTS)),
-  page: optional(z.coerce.number().int().min(1).max(MAX_PAGE)),
+  q: optional(f.q),
+  category: optional(f.category),
+  subcategory: optional(f.subcategory),
+  source: optional(f.source),
+  contributor: optional(f.contributor),
+  format: optional(f.format),
+  license: optional(f.license),
+  verification: optional(f.verification),
+  host: optional(f.host),
+  publishedFrom: optional(f.publishedFrom),
+  publishedTo: optional(f.publishedTo),
+  updatedFrom: optional(f.updatedFrom),
+  updatedTo: optional(f.updatedTo),
+  geo: optional(f.geo),
+  year: optional(f.year),
+  sort: optional(f.sort),
+  page: optional(f.page),
 });
 
 export type DiscoveryParams = z.infer<typeof discoverySchema>;
 
 /** Normalised, fully-specified query used as the cache key. */
-export type DiscoveryQuery = Omit<DiscoveryParams, "sort" | "page"> & { sort: Sort; page: number };
+export type DiscoveryQuery = Omit<DiscoveryParams, "sort" | "page"> & { sort: Sort; page: number; pageSize?: number };
 
 export function parseDiscoveryParams(raw: Record<string, string | string[] | undefined>): DiscoveryQuery {
   const parsed = discoverySchema.parse(raw);
@@ -102,7 +122,7 @@ export function toSearchParams(
 }
 
 export function hasActiveFilters(query: DiscoveryQuery): boolean {
-  return Object.entries(query).some(([key, value]) => key !== "sort" && key !== "page" && value !== undefined);
+  return Object.entries(query).some(([key, value]) => key !== "sort" && key !== "page" && key !== "pageSize" && value !== undefined);
 }
 
 /**

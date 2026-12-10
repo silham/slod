@@ -1,4 +1,8 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
+
+/** Private workspace: never indexed, whatever an individual page sets. */
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 import { AdminNav } from "@/components/admin/admin-nav";
 
 /** Static shell: the navigation depends on the session, so it streams in. Every page checks access itself. */

@@ -19,6 +19,7 @@ import { formatBytes, formatTemporal } from "@/lib/format";
 import { CheckResults, RunSummary } from "@/components/quality/check-results";
 import { getPrerenderDatasetSlugs, getPublishedDataset, type DatasetDetail } from "@/server/modules/catalogue/queries";
 import { parseDataDictionary, parseSamplePreview } from "@/server/modules/catalogue/json-fields";
+import { isContributorProfilePublic } from "@/server/modules/catalogue/published";
 
 /**
  * Unknown or archived records get a real HTTP 404 from `src/proxy.ts`, which
@@ -165,7 +166,7 @@ export default async function DatasetPage({ params }: PageProps<"/[locale]/datas
           <p className="mt-3 max-w-3xl text-lg text-muted-foreground">{dataset.summary}</p>
           <p className="mt-4 text-sm text-muted-foreground">
             {t("contributedBy")}{" "}
-            {dataset.contributor.isPublic ? (
+            {isContributorProfilePublic(dataset.contributor) ? (
               <Link href={`/contributors/${dataset.contributor.username}`} className="font-medium text-foreground hover:underline">
                 {dataset.contributor.displayName}
               </Link>
