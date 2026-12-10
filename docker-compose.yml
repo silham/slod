@@ -19,27 +19,58 @@ services:
       timeout: 3s
       retries: 10
 
-  # S3-compatible stand-in for Cloudflare R2 (used from M2 for uploads).
-  minio:
-    image: minio/minio:latest
-    command: server /data --console-address ":9001"
+  # S3-compatible stand-in for Cloudflare R2 (VersityGW, POSIX backend).
+  # Create the bucket and its CORS rule with `pnpm storage:init`.
+  s3:
+    image: versity/versitygw:latest
+    command: ["--port", ":9000", "posix", "/data"]
     environment:
-      MINIO_ROOT_USER: slod
-      MINIO_ROOT_PASSWORD: slod-dev-secret
+      ROOT_ACCESS_KEY_ID: slod
+      ROOT_SECRET_ACCESS_KEY: slod-dev-secret
+      # R2 signs with region "auto"; match it so dev exercises the same signatures.
+      VGW_REGION: auto
     ports:
       - "127.0.0.1:9100:9000"
-      - "127.0.0.1:9101:9001"
     volumes:
-      - minio-data:/data
-    profiles: ["storage"]
+      - s3-data:/data
+    profiles: ["storage", "worker"]
 
-  # Virus scanning for uploads (used by the worker from M2).
+  # Virus scanning for uploads. The -debian image is multi-arch (the plain
+  # clamav/clamav image is amd64 only). First start downloads signatures.
   clamav:
-    image: clamav/clamav:stable
+    image: clamav/clamav-debian:stable
     ports:
       - "127.0.0.1:3310:3310"
+    healthcheck:
+      test: ["CMD-SHELL", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      start_period: 300s
+      retries: 5
+    profiles: ["worker"]
+
+  # The Python worker: repository inspection and upload validation.
+  worker:
+    build:
+      context: ./worker
+    environment:
+      WORKER_DATABASE_URL: postgresql://slod:slod@postgres:5432/slod
+      S3_ENDPOINT: http://s3:9000
+      S3_BUCKET: slod-uploads
+      S3_ACCESS_KEY_ID: slod
+      S3_SECRET_ACCESS_KEY: slod-dev-secret
+      CLAMD_HOST: clamav
+      CLAMD_PORT: "3310"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      s3:
+        condition: service_started
+      clamav:
+        condition: service_started
+    restart: unless-stopped
     profiles: ["worker"]
 
 volumes:
   postgres-data:
-  minio-data:
+  s3-data:

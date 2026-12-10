@@ -7,3 +7,6 @@ playwright-report
 test-results
 coverage
 Project-overview.md
+
+# Python worker: formatted by ruff; fixtures are captured provider responses.
+worker/

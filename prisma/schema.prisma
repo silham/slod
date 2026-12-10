@@ -127,6 +127,12 @@ enum ReviewDecision {
   COMMENT
 }
 
+enum InspectionStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
 enum FileStatus {
   PENDING_UPLOAD
   QUARANTINED
@@ -561,6 +567,7 @@ model Source {
   categories   SourceCategory[]
   publications Publication[]
   datasets     DatasetSource[]
+  suggestions  Submission[]
 
   @@index([isPublic, name])
   @@map("sources")
@@ -595,8 +602,9 @@ model Publication {
   createdAt       DateTime              @default(now()) @map("created_at")
   updatedAt       DateTime              @updatedAt @map("updated_at")
 
-  categories PublicationCategory[]
-  datasets   DatasetSource[]
+  categories  PublicationCategory[]
+  datasets    DatasetSource[]
+  suggestions Submission[]
 
   @@index([sourceId])
   @@map("publications")
@@ -641,27 +649,40 @@ model DatasetSource {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model Submission {
-  id                String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  kind              SubmissionKind   @default(NEW)
-  type              SubmissionType
-  status            SubmissionStatus @default(DRAFT)
-  submitterId       String           @map("submitter_id") @db.Uuid
-  submitter         User             @relation("SubmissionSubmitter", fields: [submitterId], references: [id], onDelete: Restrict)
+  id                     String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind                   SubmissionKind    @default(NEW)
+  type                   SubmissionType
+  status                 SubmissionStatus  @default(DRAFT)
+  submitterId            String            @map("submitter_id") @db.Uuid
+  submitter              User              @relation("SubmissionSubmitter", fields: [submitterId], references: [id], onDelete: Restrict)
   // Set for UPDATE submissions, and on NEW submissions once approved.
-  datasetId         String?          @map("dataset_id") @db.Uuid
-  dataset           Dataset?         @relation(fields: [datasetId], references: [id], onDelete: SetNull)
+  datasetId              String?           @map("dataset_id") @db.Uuid
+  dataset                Dataset?          @relation(fields: [datasetId], references: [id], onDelete: SetNull)
   // Zod-validated proposal (dataset metadata, or a source/publication suggestion).
-  proposedMetadata  Json             @default("{}") @map("proposed_metadata")
+  proposedMetadata       Json              @default("{}") @map("proposed_metadata")
   // Metadata the worker retrieved from the external repository.
-  retrievedMetadata Json?            @map("retrieved_metadata")
-  repositoryUrl     String?          @map("repository_url")
-  detectedProvider  HostingProvider? @map("detected_provider")
+  retrievedMetadata      Json?             @map("retrieved_metadata")
+  repositoryUrl          String?           @map("repository_url")
+  detectedProvider       HostingProvider?  @map("detected_provider")
+  // Worker repository inspection. The UI polls these, never the jobs table.
+  // inspectedUrl is the URL the latest result belongs to: a result for a URL
+  // the contributor has since replaced is discarded.
+  inspectionStatus       InspectionStatus? @map("inspection_status")
+  inspectionError        String?           @map("inspection_error") // error code, mapped to a message in the UI
+  inspectedUrl           String?           @map("inspected_url")
+  inspectedAt            DateTime?         @map("inspected_at")
+  // Government-source suggestions: the private DISCOVERED records created on
+  // submit, for the source-review workflow.
+  suggestedSourceId      String?           @map("suggested_source_id") @db.Uuid
+  suggestedSource        Source?           @relation(fields: [suggestedSourceId], references: [id], onDelete: SetNull)
+  suggestedPublicationId String?           @map("suggested_publication_id") @db.Uuid
+  suggestedPublication   Publication?      @relation(fields: [suggestedPublicationId], references: [id], onDelete: SetNull)
   // Message shown to the contributor with the latest decision.
-  decisionNote      String?          @map("decision_note")
-  submittedAt       DateTime?        @map("submitted_at")
-  decidedAt         DateTime?        @map("decided_at")
-  createdAt         DateTime         @default(now()) @map("created_at")
-  updatedAt         DateTime         @updatedAt @map("updated_at")
+  decisionNote           String?           @map("decision_note")
+  submittedAt            DateTime?         @map("submitted_at")
+  decidedAt              DateTime?         @map("decided_at")
+  createdAt              DateTime          @default(now()) @map("created_at")
+  updatedAt              DateTime          @updatedAt @map("updated_at")
 
   files          SubmissionFile[]
   reviews        SubmissionReview[]
@@ -685,7 +706,9 @@ model SubmissionFile {
   detectedMimeType String?    @map("detected_mime_type")
   checksumSha256   String?    @map("checksum_sha256")
   status           FileStatus @default(PENDING_UPLOAD)
-  rejectionReason  String?    @map("rejection_reason")
+  rejectionReason  String?    @map("rejection_reason") // error code, mapped to a message in the UI
+  // Worker validation report: detected format, columns, row count, sample, warnings.
+  report           Json?
   createdAt        DateTime   @default(now()) @map("created_at")
   updatedAt        DateTime   @updatedAt @map("updated_at")
 

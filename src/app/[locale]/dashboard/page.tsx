@@ -1,12 +1,15 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Link } from "@/i18n/navigation";
+import { getPathname, Link } from "@/i18n/navigation";
 import { asLocale, type Locale } from "@/i18n/routing";
-import { EmptyState } from "@/components/catalogue/empty-state";
-import { getPathname } from "@/i18n/navigation";
+import { buttonVariants } from "@/components/ui/button";
+import { SubmissionList } from "@/components/dashboard/submission-list";
 import { requirePageAccess } from "@/server/authz";
 import { db } from "@/server/db";
+import { listOwnSubmissions } from "@/server/modules/contributions/service";
+
+const RECENT = 5;
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/dashboard">): Promise<Metadata> {
   const t = await getTranslations({ locale: asLocale((await params).locale), namespace: "Dashboard" });
@@ -18,12 +21,12 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "Dashboard" });
   return (
-    <div className="container-page py-10">
+    <>
       <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
       <Suspense fallback={<div className="mt-6 h-40 animate-pulse rounded-xl bg-muted" aria-hidden="true" />}>
         <DashboardBody locale={locale} />
       </Suspense>
-    </div>
+    </>
   );
 }
 
@@ -34,10 +37,13 @@ async function DashboardBody({ locale }: { locale: Locale }) {
     locale,
   });
   const t = await getTranslations({ locale, namespace: "Dashboard" });
-  const user = await db.user.findUnique({
-    where: { id: actor.userId },
-    select: { name: true, profile: { select: { username: true, isPublic: true } } },
-  });
+  const [user, submissions] = await Promise.all([
+    db.user.findUnique({
+      where: { id: actor.userId },
+      select: { name: true, profile: { select: { username: true, isPublic: true } } },
+    }),
+    listOwnSubmissions(actor),
+  ]);
   const roleKey = actor.role === "visitor" ? "contributor" : actor.role;
 
   return (
@@ -56,11 +62,21 @@ async function DashboardBody({ locale }: { locale: Locale }) {
           {t("emailUnverified")}
         </p>
       ) : null}
-      <section aria-labelledby="submissions-heading">
-        <h2 id="submissions-heading" className="text-xl font-semibold">
-          {t("submissionsHeading")}
-        </h2>
-        <EmptyState className="mt-4">{t("submissionsSoon")}</EmptyState>
+      <section aria-labelledby="submissions-heading" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="submissions-heading" className="text-xl font-semibold">
+            {t("submissionsHeading")}
+          </h2>
+          <Link href="/submit" className={buttonVariants()}>
+            {t("newSubmission")}
+          </Link>
+        </div>
+        <SubmissionList rows={submissions.slice(0, RECENT)} locale={locale} />
+        {submissions.length > RECENT ? (
+          <Link href="/dashboard/submissions" className="inline-block text-sm text-primary hover:underline">
+            {t("nav.submissions")}
+          </Link>
+        ) : null}
       </section>
     </div>
   );

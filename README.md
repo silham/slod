@@ -10,10 +10,12 @@ SLOD is not an official Government of Sri Lanka service. Nothing in the code or 
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------- | ------- |
 | M0 Foundation                | Schema and migrations, auth, i18n, design system, core libraries, seed, CI                                  | Done    |
 | M1 Public read path          | Home, discovery and search, dataset pages, categories, sources, contributors, content pages, usage counters | Done    |
-| M2 Worker and submission     | Python worker, provider adapters, `/submit`, uploads, contributor dashboard                                 | Next    |
+| M2 Worker and submission     | Python worker, provider adapters, `/submit`, uploads, contributor dashboard                                 | Done¹   |
 | M3 Review and admin          | Review queue, admin pages, audit viewer                                                                     | Planned |
 | M4 Validation and monitoring | Full validation suite, availability checks                                                                  | Planned |
 | M5 Public API and SEO        | `/api/v1`, OpenAPI, sitemap, robots                                                                         | Planned |
+
+¹ The worker runs locally under Docker Compose. A production host for it has not been chosen yet, so it is not deployed.
 
 ## Stack
 
@@ -23,6 +25,8 @@ SLOD is not an official Government of Sri Lanka service. Nothing in the code or 
 - **next-intl**: every UI string lives in `messages/<locale>.json`. English ships first; Sinhala and Tamil can be added without changing URLs.
 - **Tailwind CSS v4** and shadcn/ui (Base UI)
 - **Vitest** for unit and integration tests; **Playwright** with axe for end-to-end and accessibility tests
+- **Python worker** (`worker/`): job queue on the Postgres `jobs` table, provider adapters (Hugging Face, GitHub, Zenodo, any web page), file validation with ClamAV; tested with pytest and linted with ruff
+- **Object storage**: Cloudflare R2 in production (S3 API, presigned uploads); a local S3 gateway (VersityGW) in development and CI
 
 ## Getting started
 
@@ -40,21 +44,32 @@ pnpm dev
 
 Without `SEED_DEMO=true`, the seed creates only the 12 spec categories and the site shows real zeros and empty states. The demo seed refuses to run when `NODE_ENV=production`.
 
+### Uploads and the worker (optional locally)
+
+```bash
+docker compose --profile worker up -d   # S3 gateway on localhost:9100, ClamAV, and the worker
+pnpm storage:init                       # create the bucket and its CORS rule (local gateway only)
+```
+
+Without these, the site still runs: upload buttons report that storage is unavailable, and repository links wait for a worker. The first ClamAV start downloads signatures and takes a few minutes. Worker tests: `cd worker && docker build --build-arg INSTALL_DEV=true -t slod-worker:dev .`, then `docker run --rm -v "$PWD":/app -w /app slod-worker:dev pytest -q -m "not db and not network"`. Add `--network slod-dev_default -e DATABASE_URL=postgresql://slod:slod@postgres:5432/slod` and `-m db` for the database tests.
+
 In development, verification and magic-link emails are printed to the server console when `RESEND_API_KEY` is unset. To bootstrap the first administrator, list the address in `SUPER_ADMIN_EMAILS`. The account is promoted once its email is verified.
 
 ## Scripts
 
-| Script                                              | Purpose                                                                                  |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `pnpm dev` / `pnpm build` / `pnpm start`            | Run, build or serve the app (the build reads the database to prerender pages)            |
-| `pnpm typecheck`                                    | Generate route types, then run `tsc --noEmit`                                            |
-| `pnpm lint` / `pnpm format` / `pnpm format:check`   | ESLint and Prettier                                                                      |
-| `pnpm test`                                         | Unit tests (no database)                                                                 |
-| `pnpm test:integration`                             | Data-layer tests against `DATABASE_URL`; needs the demo seed                             |
-| `pnpm test:e2e`                                     | Playwright and axe. Starts `pnpm start` unless `E2E_BASE_URL` points at a running server |
-| `pnpm db:migrate`                                   | Create a migration in development                                                        |
-| `pnpm db:deploy` / `pnpm db:seed` / `pnpm db:reset` | Apply migrations, seed, or reset the database                                            |
-| `pnpm db:drift`                                     | Fail if `schema.prisma` and the migrations disagree (needs `SHADOW_DATABASE_URL`)        |
+| Script                                              | Purpose                                                                                                                                                                                                                                                              |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev` / `pnpm build` / `pnpm start`            | Run, build or serve the app (the build reads the database to prerender pages)                                                                                                                                                                                        |
+| `pnpm typecheck`                                    | Generate route types, then run `tsc --noEmit`                                                                                                                                                                                                                        |
+| `pnpm lint` / `pnpm format` / `pnpm format:check`   | ESLint and Prettier                                                                                                                                                                                                                                                  |
+| `pnpm test`                                         | Unit tests (no database)                                                                                                                                                                                                                                             |
+| `pnpm test:integration`                             | Data-layer tests against `DATABASE_URL`; needs the demo seed                                                                                                                                                                                                         |
+| `pnpm test:e2e`                                     | Playwright and axe. Starts `pnpm start` unless `E2E_BASE_URL` points at a running server. `E2E_STORAGE=1` adds browser uploads; `E2E_WORKER=1` adds the worker checks. Run `pnpm e2e:users` before each local run, or the daily submission limit stops repeated runs |
+| `pnpm db:migrate`                                   | Create a migration in development                                                                                                                                                                                                                                    |
+| `pnpm db:deploy` / `pnpm db:seed` / `pnpm db:reset` | Apply migrations, seed, or reset the database                                                                                                                                                                                                                        |
+| `pnpm db:drift`                                     | Fail if `schema.prisma` and the migrations disagree (needs `SHADOW_DATABASE_URL`)                                                                                                                                                                                    |
+| `pnpm storage:init`                                 | Create the local uploads bucket and its CORS rule (refuses non-local endpoints)                                                                                                                                                                                      |
+| `pnpm e2e:users`                                    | Create the verified e2e accounts and clear their earlier submissions (local DB only)                                                                                                                                                                                 |
 
 ## Project layout
 
@@ -62,13 +77,17 @@ In development, verification and magic-link emails are printed to the server con
 content/<locale>/          Long-form pages (about, methodology, policies) as Markdown
 messages/<locale>.json     UI strings
 prisma/                    Schema, migrations (including raw SQL for search), seed
+scripts/                   Local storage setup and e2e accounts
+worker/                    Python worker: queue, safe_fetch, adapters, file checks, ClamAV client
 src/app/[locale]/          Routes
 src/app/api/               Auth handler, outbound-link redirects, usage beacon
 src/components/            UI only, with no data access
 src/server/
   auth/                    Better Auth config and session helpers
   authz/                   Roles and the single permission policy: can(actor, action, resource)
-  lib/                     url-guard (SSRF pre-check), audit, jobs queue, email
+  lib/                     url-guard (SSRF pre-check), audit, jobs queue, email, storage (presigned URLs)
+  modules/contributions/   Submissions, drafts, uploads, timeline
+  modules/contributors/    Contributor profiles
   modules/catalogue/       Published-scope queries, record existence checks
   modules/discovery/       Search parameters and full-text search
   modules/content/         Markdown content loader
@@ -79,12 +98,13 @@ tests/{unit,integration,e2e}/
 
 ## Rules the code depends on
 
-- **Published scope.** Every public read goes through `src/server/modules/catalogue/published.ts`. Archived datasets, private sources and publications, and every submission must be unreachable from public pages, search, statistics and prerendering. `tests/integration/published-scope.test.ts` covers archived datasets and `tests/integration/private-provenance.test.ts` covers private sources and publications. Submissions have no public read path yet; their test arrives with the submission flow (M2).
+- **Published scope.** Every public read goes through `src/server/modules/catalogue/published.ts`. Archived datasets, private sources and publications, and every submission must be unreachable from public pages, search, statistics and prerendering. `tests/integration/published-scope.test.ts` covers archived datasets and `tests/integration/private-provenance.test.ts` covers private sources and publications. `tests/integration/contributions.test.ts` checks that no submission, in any status, reaches search or statistics, and that suggested sources stay private.
 - **Authorization runs on the server.** Every server action, route handler and protected loader calls `can()`, `authorize()` or `requirePageAccess()`. Hiding UI is cosmetic only, and so is the session-cookie redirect in `proxy.ts`.
 - **Audit in the same transaction.** Use `recordAudit(tx, …)` inside the transaction that makes the change.
 - **No fabricated data.** Statistics are live counts. The code never assigns an open licence by default. Unknown values are shown as unknown.
 - **No hardcoded UI strings.** Add keys to `messages/en.json`, and put long-form copy in `content/en/`.
-- **Outbound URLs.** Contributor URLs are checked with `url-guard.ts`. Actual fetching happens only in the worker (M2), through its own hardened fetcher.
+- **Outbound URLs.** Contributor URLs are checked with `url-guard.ts`. Actual fetching happens only in the worker, through `safe_fetch`: http(s) only, private and metadata ranges blocked, the resolved IP pinned, every redirect re-checked, and size and time capped.
+- **Uploaded files are never trusted.** Browsers upload straight to `quarantine/` with a presigned PUT. The worker checks size, checksum, content signature and archive limits, scans with ClamAV, and parses the data. Only then does it write the bytes it checked to `datasets/`. A file is never accepted without a completed scan.
 
 ## Next.js behaviours worth knowing
 
@@ -92,6 +112,28 @@ tests/{unit,integration,e2e}/
 - A `notFound()` at request time is sent with status 200 and `noindex`. To return real 404s for unknown or archived records, `proxy.ts` checks existence first and rewrites to `/[locale]/missing`, whose prerendered output is a 404. Record pages and `/datasets` set `instant = false` and render before streaming, so discovery works without JavaScript.
 - The 404 page body is rendered client-side. The status code and `noindex` are correct, but visitors without JavaScript see an empty page.
 
+## Uploads in production (Cloudflare R2)
+
+Create a private bucket and an API token limited to it. Set `S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com`, `S3_REGION=auto`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` for both the web app and the worker. Browsers upload directly to R2, so the bucket needs this CORS rule (R2 dashboard → bucket → Settings → CORS policy), with your site's origin:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://your-site.example"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["Content-Type"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+Each presigned PUT is signed for the declared file size, so a store that enforces signed headers refuses any other body (verified against the local gateway; not yet tested on R2). The web app also checks the stored object's size when the upload completes, and the worker checks it again.
+
+Uploads that are started but never completed stay in `quarantine/`. Add an R2 lifecycle rule that deletes objects under the `quarantine/` prefix after a day or two; accepted files live under `datasets/` and are not affected.
+
+**ClamAV limits.** clamd stops scanning content past its limits and, by default, reports it clean. Uploads are capped at 100 MiB (`UPLOAD_MAX_BYTES`), equal to clamd's default `MaxFileSize`. ZIP limits stay inside clamd's defaults: 100 MiB per entry and 400 MiB in total (`ZIP_MAX_ENTRY_BYTES`, `ZIP_MAX_TOTAL_BYTES`). If you raise any of these, raise `MaxFileSize`, `MaxScanSize` and `StreamMaxLength` in `clamd.conf` to match. On the production scanner, also set `AlertExceedsMax yes` so over-limit content is reported rather than passed.
+
 ## Environment
 
-See [.env.example](.env.example). For production you need `DATABASE_URL` (pooled), `DIRECT_DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_SITE_URL`, `RESEND_API_KEY` and `EMAIL_FROM`. The OAuth credentials are optional.
+See [.env.example](.env.example). For production you need `DATABASE_URL` (pooled), `DIRECT_DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_SITE_URL`, `RESEND_API_KEY` and `EMAIL_FROM`. The OAuth credentials are optional. Uploads need the `S3_*` settings above. The worker needs `WORKER_DATABASE_URL` (a direct, non-pooled connection), the same `S3_*` settings, and `CLAMD_HOST`/`CLAMD_PORT`.

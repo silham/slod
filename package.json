@@ -21,12 +21,15 @@
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset --force",
     "db:drift": "prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --exit-code",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "e2e:users": "tsx --conditions=react-server scripts/e2e-users.ts",
+    "storage:init": "tsx scripts/storage-init.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "aws4fetch": "^1.0.20",
     "better-auth": "1.7.30",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
