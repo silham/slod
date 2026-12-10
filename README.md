@@ -11,11 +11,11 @@ SLOD is not an official Government of Sri Lanka service. Nothing in the code or 
 | M0 Foundation                | Schema and migrations, auth, i18n, design system, core libraries, seed, CI                                  | Done    |
 | M1 Public read path          | Home, discovery and search, dataset pages, categories, sources, contributors, content pages, usage counters | Done    |
 | M2 Worker and submission     | Python worker, provider adapters, `/submit`, uploads, contributor dashboard                                 | Done¹   |
-| M3 Review and admin          | Review queue, admin pages, audit viewer                                                                     | Planned |
-| M4 Validation and monitoring | Full validation suite, availability checks                                                                  | Planned |
+| M3 Review and admin          | Review queue, admin pages, audit viewer                                                                     | Done    |
+| M4 Validation and monitoring | Full validation suite, availability checks                                                                  | Done¹   |
 | M5 Public API and SEO        | `/api/v1`, OpenAPI, sitemap, robots                                                                         | Planned |
 
-¹ The worker runs locally under Docker Compose. A production host for it has not been chosen yet, so it is not deployed.
+¹ The worker runs locally under Docker Compose. A production host for it has not been chosen yet, so it is not deployed. Without it, validation runs and availability checks stay queued.
 
 ## Stack
 
@@ -52,6 +52,13 @@ pnpm storage:init                       # create the bucket and its CORS rule (l
 ```
 
 Without these, the site still runs: upload buttons report that storage is unavailable, and repository links wait for a worker. The first ClamAV start downloads signatures and takes a few minutes. Worker tests: `cd worker && docker build --build-arg INSTALL_DEV=true -t slod-worker:dev .`, then `docker run --rm -v "$PWD":/app -w /app slod-worker:dev pytest -q -m "not db and not network"`. Add `--network slod-dev_default -e DATABASE_URL=postgresql://slod:slod@postgres:5432/slod` and `-m db` for the database tests.
+
+### Validation and monitoring
+
+- **Validation runs.** Approving a dataset, or choosing "Run validation" on its admin page, queues a `dataset.validate` job. The worker checks the metadata, the licence, the repository and source links, and up to `VALIDATION_MAX_FILES` data files. Hosted files are read from storage. External files are downloaded up to `VALIDATION_MAX_EXTERNAL_BYTES` and parsed, but not virus-scanned. Results are stored as message codes and translated from the `Quality` namespace in `messages/en.json`; `tests/unit/quality-codes.test.ts` fails if the worker writes a code that has no message.
+- **Data validated.** This level needs the latest automated run to cover the current version, with no required check failing and at least one file read.
+- **Availability checks.** The worker queues `availability.check` for published datasets every `AVAILABILITY_INTERVAL_HOURS`, and editors can request one. A failed check is recorded and shown, and never unpublishes a dataset.
+- **Reviewer findings.** These are recorded on the admin dataset page and appear in the public Quality Report.
 
 In development, verification and magic-link emails are printed to the server console when `RESEND_API_KEY` is unset. To bootstrap the first administrator, list the address in `SUPER_ADMIN_EMAILS`. The account is promoted once its email is verified.
 
@@ -136,4 +143,13 @@ Uploads that are started but never completed stay in `quarantine/`. Add an R2 li
 
 ## Environment
 
-See [.env.example](.env.example). For production you need `DATABASE_URL` (pooled), `DIRECT_DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_SITE_URL`, `RESEND_API_KEY` and `EMAIL_FROM`. The OAuth credentials are optional. Uploads need the `S3_*` settings above. The worker needs `WORKER_DATABASE_URL` (a direct, non-pooled connection), the same `S3_*` settings, and `CLAMD_HOST`/`CLAMD_PORT`.
+See [.env.example](.env.example). For production you need `DATABASE_URL` (pooled), `DIRECT_DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_SITE_URL`, `RESEND_API_KEY` and `EMAIL_FROM`. The OAuth credentials are optional. Uploads need the `S3_*` settings above. The worker needs `WORKER_DATABASE_URL` (a direct, non-pooled connection), the same `S3_*` settings, and `CLAMD_HOST`/`CLAMD_PORT`. The following worker settings are optional:
+
+| Setting                         | Default | What it controls                             |
+| ------------------------------- | ------- | -------------------------------------------- |
+| `VALIDATION_BUDGET_SECONDS`     | 600     | Time limit for one validation run            |
+| `VALIDATION_MAX_FILES`          | 5       | Data files checked per run                   |
+| `VALIDATION_MAX_EXTERNAL_BYTES` | 50 MB   | Largest external file downloaded             |
+| `AVAILABILITY_INTERVAL_HOURS`   | 24      | How often each published dataset is checked  |
+| `SCHEDULER_SECONDS`             | 300     | How often the scheduler looks for due checks |
+| `SCHEDULER_BATCH`               | 20      | Checks queued per scheduler pass             |

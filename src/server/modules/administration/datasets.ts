@@ -150,26 +150,42 @@ const levelSchema = z.object({
   rationale: reasonSchema,
 });
 
+/** The latest completed automated validation run, with its failing required checks and files read. */
+export async function latestCompletedRun(datasetId: string) {
+  const run = await db.validationRun.findFirst({
+    where: { datasetId, kind: "AUTOMATED", status: "COMPLETED" },
+    orderBy: [{ finishedAt: "desc" }, { createdAt: "desc" }],
+    select: { id: true, datasetVersion: true },
+  });
+  if (!run) return null;
+  const [requiredFailures, readableFiles] = await Promise.all([
+    db.validationResult.count({ where: { runId: run.id, severity: "REQUIRED", outcome: { in: ["FAIL", "ERROR"] } } }),
+    db.validationResult.count({ where: { runId: run.id, checkKey: "file_readability", outcome: "PASS" } }),
+  ]);
+  return { ...run, requiredFailures, readableFiles };
+}
+
 /**
- * Set the verification level. DATA_VALIDATED needs a completed validation run
- * for the dataset: the level says checks were run, so there must be one.
+ * Set the verification level. DATA_VALIDATED says documented checks were run
+ * on this version, so it needs the latest completed automated run to cover the
+ * dataset's current version with no required check failing. Optional checks
+ * may fail (§8.3): they inform the reviewer's rationale but do not block.
  */
 export async function setVerificationLevel(actor: Actor, id: string, raw: unknown): Promise<Result> {
   if (!actor || !can(actor, "verification.set") || !isUuid(id)) return fail("notFound");
   const parsed = levelSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) };
   const { level, rationale } = parsed.data;
-  const dataset = await db.dataset.findUnique({ where: { id }, select: { verificationLevel: true } });
+  const dataset = await db.dataset.findUnique({ where: { id }, select: { verificationLevel: true, version: true } });
   if (!dataset) return fail("notFound");
   if (dataset.verificationLevel === level) return { ok: true };
   let validationRunId: string | null = null;
   if (level === "DATA_VALIDATED") {
-    const run = await db.validationRun.findFirst({
-      where: { datasetId: id, status: "COMPLETED" },
-      orderBy: { finishedAt: "desc" },
-      select: { id: true },
-    });
-    if (!run) return fail("needsValidationRun", "level");
+    const run = await latestCompletedRun(id);
+    if (!run || run.datasetVersion !== dataset.version) return fail("needsValidationRun", "level");
+    if (run.requiredFailures > 0) return fail("requiredChecksFailed", "level");
+    // "Data validated" says the data's structure was inspected, so at least one file must have been read.
+    if (run.readableFiles === 0) return fail("noDataChecked", "level");
     validationRunId = run.id;
   }
   await db.$transaction(async (tx) => {

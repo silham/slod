@@ -5,6 +5,7 @@ import type { HostingProvider, VerificationLevel } from "@/generated/prisma/enum
 import type { Tx } from "@/server/db";
 import { siteUrl } from "@/lib/site";
 import { recordAudit } from "@/server/lib/audit";
+import { queueValidationRun } from "@/server/modules/administration/quality";
 import { samplePreviewSchema, type SamplePreview } from "@/server/modules/catalogue/json-fields";
 import type { DatasetProposal, FieldErrors, SourceRef } from "@/server/modules/contributions/schemas";
 import type { SourceResolution } from "./schemas";
@@ -365,6 +366,8 @@ export async function approveNewDataset(ctx: ApprovalContext): Promise<{ dataset
     entityId: dataset.id,
     after: { slug, version: "1.0.0", verificationLevel: ctx.level, submissionId: s.id, distributions: distributions.length },
   });
+  // Automated checks start as soon as the record is public (§8.2); the worker fills in the run.
+  await queueValidationRun(tx, dataset.id, "1.0.0", ctx.reviewerId);
   return { datasetId: dataset.id, slug };
 }
 
@@ -487,6 +490,7 @@ export async function approveDatasetUpdate(ctx: ApprovalContext & { datasetId: s
       ...(repositoryChanged ? { replacedDistributions } : {}),
     },
   });
+  await queueValidationRun(tx, current.id, version, ctx.reviewerId);
   return { datasetId: current.id, slug: current.slug };
 }
 

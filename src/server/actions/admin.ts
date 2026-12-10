@@ -5,9 +5,10 @@ import { redirect } from "@/i18n/navigation";
 import { asLocale } from "@/i18n/routing";
 import { getActor } from "@/server/auth/session";
 import { CATALOGUE_TAG } from "@/server/modules/catalogue/queries";
-import type { Result } from "@/server/modules/contributions/service";
+import { isUuid, type Result } from "@/server/modules/contributions/service";
 import { setDatasetArchived, setDatasetFeatured, setVerificationLevel } from "@/server/modules/administration/datasets";
 import { setIssueStatus } from "@/server/modules/administration/issues";
+import { recordManualFinding, requestAvailabilityCheck, requestValidation } from "@/server/modules/administration/quality";
 import { updatePublicationState, updateSourceState } from "@/server/modules/administration/sources";
 import { setAffiliationVerified, setUserRole, setUserSuspended } from "@/server/modules/administration/users";
 
@@ -91,4 +92,23 @@ export async function issueStatusAction(form: FormData): Promise<void> {
     note: field(form, "note") || undefined,
   });
   back(form, "/admin/issues", result, "saved");
+}
+
+export async function validateDatasetAction(form: FormData): Promise<void> {
+  const id = field(form, "id");
+  const result = await requestValidation(await getActor(), id);
+  // Reviewers re-run from a run's page (the dataset page needs editor rights): return there.
+  const fromRun = field(form, "fromRun");
+  back(form, isUuid(fromRun) ? `/admin/quality/${fromRun}` : `/admin/datasets/${id}`, result, "validationQueued");
+}
+
+export async function availabilityCheckAction(form: FormData): Promise<void> {
+  const id = field(form, "id");
+  back(form, `/admin/datasets/${id}`, await requestAvailabilityCheck(await getActor(), id), "availabilityQueued");
+}
+
+export async function manualFindingAction(form: FormData): Promise<void> {
+  const id = field(form, "id");
+  const result = await recordManualFinding(await getActor(), id, { outcome: field(form, "outcome"), note: field(form, "note") });
+  back(form, `/admin/datasets/${id}`, result, "findingRecorded", true);
 }

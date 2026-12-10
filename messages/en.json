@@ -207,6 +207,10 @@
       "RUNNING": "Running",
       "COMPLETED": "Completed",
       "FAILED": "Failed"
+    },
+    "ValidationRunKind": {
+      "AUTOMATED": "Automated",
+      "MANUAL": "Reviewer finding"
     }
   },
   "Home": {
@@ -390,13 +394,17 @@
     "quality": {
       "level": "Verification level",
       "noGovernmentEndorsement": "Verification describes SLOD's own review. It does not imply endorsement by the original publisher or the Government of Sri Lanka.",
-      "lastRun": "Latest automated validation: {date} (validator {version})",
-      "summary": "{passed} passed · {warnings} warnings · {failed} failed",
+      "lastRun": "Latest automated validation: {date}, version {version} of this dataset",
       "noRuns": "Automated validation has not been run for this dataset yet.",
-      "check": "Check",
-      "outcome": "Result",
-      "message": "Details",
-      "verifiedOn": "Verification recorded {date}"
+      "verifiedOn": "Verification recorded {date}",
+      "findings": "Reviewer findings",
+      "findingOn": "{date}",
+      "repository": "Repository",
+      "repositoryAvailable": "The repository responded when last checked on {date}.",
+      "repositoryUnavailable": "The repository could not be reached when last checked on {date}. The SLOD record stays listed.",
+      "repositoryUndetermined": "The repository could not be checked on {date}. It is tried again daily.",
+      "lastAvailable": "Last successful check: {date}.",
+      "findingsNote": "Findings recorded by SLOD reviewers after checking the data by hand."
     },
     "versions": {
       "caption": "Release history",
@@ -850,13 +858,17 @@
       "datasetMissing": "The dataset this update belongs to no longer exists.",
       "repositoryMissing": "This submission has no repository link.",
       "notPublished": "Only published datasets can be featured.",
-      "needsValidationRun": "Data validated needs a completed validation run for this dataset.",
+      "needsValidationRun": "Data validated needs a completed validation run on the current version of this dataset. Run validation first.",
       "sourceInUse": "Published datasets cite this source. Archive or update them first.",
       "publicationInUse": "Published datasets cite this publication. Archive or update them first.",
       "notYourself": "You cannot change your own account here.",
       "lastSuperAdmin": "This is the last active super administrator.",
       "noAffiliation": "This contributor has not stated an affiliation.",
-      "signInToReport": "Sign in to report a problem."
+      "signInToReport": "Sign in to report a problem.",
+      "requiredChecksFailed": "A required check failed in the latest validation run. Resolve it and run validation again before setting this level.",
+      "noDataChecked": "The latest validation run could not read any data file, so the data has not been inspected.",
+      "validationPending": "A validation run is already queued for this dataset.",
+      "checkPending": "An availability check is already queued for this dataset."
     }
   },
   "Admin": {
@@ -1080,7 +1092,10 @@
           "restore": "Dataset restored",
           "feature": "Dataset featured",
           "unfeature": "Dataset unfeatured",
-          "verification": "Verification level changed"
+          "verification": "Verification level changed",
+          "validation_requested": "Validation requested",
+          "availability_requested": "Availability check requested",
+          "manual_finding": "Reviewer finding recorded"
         },
         "source": {
           "publish": "Source made public",
@@ -1124,7 +1139,10 @@
         "role": "Role updated. It applies from the user's next request.",
         "suspended": "Account suspended and signed out everywhere.",
         "unsuspended": "Account reinstated.",
-        "affiliation": "Affiliation updated."
+        "affiliation": "Affiliation updated.",
+        "validationQueued": "Validation queued. Results appear here when the worker has run it.",
+        "availabilityQueued": "Availability check queued.",
+        "findingRecorded": "Finding recorded. It appears in the dataset's public Quality Report."
       },
       "viewPublic": "View public page",
       "yes": "Yes",
@@ -1164,7 +1182,24 @@
         "levelSet": "Set to {level}",
         "submissions": "Submissions",
         "issues": "{count, plural, =0 {No open issues} one {# open issue} other {# open issues}}",
-        "editNote": "Metadata changes go through an update submission from the contributor, so they are reviewed and versioned."
+        "editNote": "Metadata changes go through an update submission from the contributor, so they are reviewed and versioned.",
+        "quality": "Quality",
+        "latestRun": "Latest automated run",
+        "noRuns": "No validation runs yet.",
+        "runVersion": "Version {version}",
+        "viewRun": "View results",
+        "runValidation": "Run validation",
+        "runHint": "Checks metadata, licence, links and the data files. Runs in the background; the last result stays until a new one completes.",
+        "checkAvailability": "Check availability now",
+        "availability": "Availability",
+        "noChecks": "Not checked yet. Published datasets with a repository or external links are checked daily.",
+        "checkPending": "A check is queued.",
+        "finding": "Record a finding",
+        "findingHint": "Findings are shown publicly in the dataset's Quality Report. Describe what you checked and what you found; do not include personal information.",
+        "findingOutcome": "Result",
+        "findingNote": "Finding",
+        "recordFinding": "Record finding",
+        "history": "Run history"
       }
     },
     "sources": {
@@ -1231,14 +1266,36 @@
     "quality": {
       "title": "Quality",
       "intro": "Validation runs on datasets and submissions.",
-      "empty": "No validation runs yet. Uploaded files are checked when they are submitted; scheduled re-validation arrives in a later release.",
+      "empty": "No validation runs yet. A run is queued when a dataset is approved. Editors can run validation, check availability and record findings from a dataset's admin page, and reviewers can re-run validation from a run's page.",
       "columns": {
         "target": "Dataset or submission",
         "status": "Status",
         "validator": "Validator",
-        "finished": "Finished"
+        "finished": "Finished",
+        "kind": "Type",
+        "summary": "Result"
       },
-      "submission": "Submission"
+      "submission": "Submission",
+      "run": {
+        "back": "Back to quality",
+        "title": "Validation run",
+        "dataset": "Dataset",
+        "version": "Dataset version {version}",
+        "validator": "Validator {version}",
+        "triggeredBy": "Requested by {name}",
+        "automatic": "Requested automatically",
+        "started": "Started {date}",
+        "finished": "Finished {date}",
+        "notFinished": "Not finished",
+        "noResults": "No results recorded.",
+        "requiredFailed": "{count, plural, =0 {No required check failed.} one {# required check failed or could not be completed.} other {# required checks failed or could not be completed.}}",
+        "check": "Check",
+        "severity": "Severity",
+        "outcome": "Result",
+        "message": "Details",
+        "error": "The run did not complete: {code}"
+      },
+      "viewRun": "View results"
     },
     "auditLog": {
       "title": "Audit log",
@@ -1264,5 +1321,121 @@
         "issue": "Issue"
       }
     }
+  },
+  "Quality": {
+    "checks": {
+      "metadata_completeness": "Metadata completeness",
+      "license_information": "Licence information",
+      "repository_availability": "Repository availability",
+      "source_url_availability": "Source links",
+      "file_integrity": "File integrity",
+      "file_readability": "File readability",
+      "encoding": "Text encoding",
+      "schema_consistency": "Schema consistency",
+      "column_types": "Column types",
+      "missing_values": "Missing values",
+      "duplicate_records": "Duplicate records",
+      "date_validity": "Date validity",
+      "numeric_anomalies": "Numeric anomalies",
+      "manual_finding": "Reviewer finding"
+    },
+    "messages": {
+      "unknown": "See the details.",
+      "metadata_complete": "Required and recommended fields are filled in.",
+      "metadata_missing_required": "Required information is missing.",
+      "metadata_missing_recommended": "Some recommended information is missing.",
+      "licence_present": "A licence is recorded.",
+      "licence_missing": "No licence is recorded.",
+      "licence_unknown": "The licence is recorded as unknown.",
+      "licence_custom_undocumented": "A custom licence is recorded without its terms or a link to them.",
+      "no_repository": "No external repository is linked.",
+      "reachable": "The repository responded.",
+      "unreachable": "The repository could not be reached.",
+      "check_error": "The check could not be completed. It is tried again on the next run.",
+      "no_source_urls": "No source publication links are recorded.",
+      "all_reachable": "{reachable, number} of {checked, number} source links responded.",
+      "some_unreachable": "{unreachable, number} of {checked, number} source links could not be reached.",
+      "checksum_match": "The file matches its recorded checksum.",
+      "signature_ok": "The file's content matches its format.",
+      "checksum_mismatch": "The file no longer matches its recorded checksum.",
+      "checksum_changed": "The file has changed since it was recorded. This can be an update by its publisher.",
+      "file_content_mismatch": "The file's content does not match its format.",
+      "file_type_not_allowed": "This file type is not accepted.",
+      "archive_nested": "The archive contains other archives, which are not checked.",
+      "archive_no_data": "The archive contains no data files.",
+      "archive_too_large": "The archive is too large to check.",
+      "archive_too_many_entries": "The archive has too many files to check.",
+      "archive_unsafe_path": "The archive contains unsafe file paths.",
+      "file_unreadable": "The file could not be read as data.",
+      "readable": "Read {rows, number} rows and {columns, number} columns.",
+      "not_tabular": "The file is readable but is not a table.",
+      "no_data_files": "No data files are attached.",
+      "too_large": "The file is too large to check automatically.",
+      "no_download_link": "There is no direct download link to check.",
+      "format_not_supported": "This format is not checked automatically.",
+      "file_limit": "Not checked: a run checks the first {limit, number} files.",
+      "download_failed": "The file could not be downloaded.",
+      "time_budget": "Not checked: the run reached its time limit.",
+      "analysis_failed": "The file could not be analysed.",
+      "integrity_failed": "Not checked because the integrity check failed.",
+      "not_applicable": "Not applicable to this format.",
+      "utf8": "Encoded as UTF-8.",
+      "not_utf8": "Not encoded as UTF-8.",
+      "schema_well_formed": "Column names and row lengths are consistent.",
+      "schema_matches_dictionary": "Columns match the data dictionary.",
+      "schema_inconsistent": "Columns or rows are inconsistent.",
+      "types_consistent": "Values in each column have a consistent type.",
+      "types_match_dictionary": "Column types match the data dictionary.",
+      "types_inconsistent": "Some columns mix types or differ from the data dictionary.",
+      "no_rows": "The file has no rows.",
+      "missing_values_low": "{overallPercent, number}% of values are missing.",
+      "missing_values_high": "Some columns are mostly or entirely empty.",
+      "no_duplicates": "No duplicate rows.",
+      "duplicate_rows": "{count, number} duplicate rows ({percent, number}%).",
+      "no_date_columns": "No date columns were found.",
+      "dates_valid": "Dates can be read and are in a plausible range.",
+      "dates_invalid": "Some dates cannot be read or are out of range.",
+      "no_numeric_columns": "No numeric columns were found.",
+      "no_numeric_outliers": "No extreme values were found.",
+      "numeric_outliers": "Some numeric columns have extreme values.",
+      "stale": "The run did not finish and was stopped.",
+      "internal_error": "The run could not be completed.",
+      "too_few_values": "Too few values to look for extreme values (fewer than 20 in each numeric column).",
+      "file_too_large": "The file is larger than the size limit for checking.",
+      "file_infected": "The file was flagged by the virus scanner.",
+      "upload_size_mismatch": "The stored file is not the size that was recorded."
+    },
+    "details": {
+      "fields": "Fields: {list}",
+      "columns": "Columns: {list}",
+      "emptyColumns": "Empty columns: {list}",
+      "mostlyMissing": "Mostly empty: {list}",
+      "missingFromFile": "In the data dictionary but not the file: {list}",
+      "notInDictionary": "In the file but not the data dictionary: {list}",
+      "mixedColumns": "Mixed types: {list}",
+      "mismatches": "Type differs from the data dictionary: {list}",
+      "duplicateColumnNames": "Repeated column names: {list}",
+      "raggedRows": "{count, plural, one {# row has} other {# rows have}} a different number of fields from the header.",
+      "unnamedColumns": "{count, plural, one {# column has} other {# columns have}} no name.",
+      "sampled": "Checked on the first 100,000 rows.",
+      "entry": "File in archive: {name}"
+    },
+    "fields": {
+      "title": "Title",
+      "summary": "Summary",
+      "description": "Description",
+      "sources": "Source link",
+      "temporalCoverage": "Temporal coverage",
+      "geographicCoverage": "Geographic coverage",
+      "creatorOrPublisher": "Creator or publisher",
+      "methodology": "Methodology",
+      "dataDictionary": "Data dictionary"
+    },
+    "datasetLevel": "Dataset",
+    "severity": {
+      "REQUIRED": "Required",
+      "OPTIONAL": "Optional"
+    },
+    "summary": "{passed, number} passed · {warnings, number} warnings · {failed, number} failed · {errors, number} not completed · {skipped, number} not checked"
   }
 }

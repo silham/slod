@@ -41,6 +41,10 @@ def connect(database_url: str) -> psycopg.Connection:
     )
 
 
+# Job types queued by the scheduler rather than by a person.
+BACKGROUND_TYPES = ("availability.check",)
+
+
 def backoff_seconds(attempt: int) -> int:
     """30s, 60s, 120s ... capped at one hour."""
     return min(30 * 2 ** max(attempt - 1, 0), 3600)
@@ -61,12 +65,14 @@ def claim(conn: psycopg.Connection, worker_id: str, types: list[str]) -> Claimed
                       -- enqueued "now" can sit up to 0.5 ms in the future. Allow for that.
                       AND run_after <= (now() AT TIME ZONE 'UTC') + interval '1 millisecond'
                       AND type = ANY(%(types)s)
-                    ORDER BY run_after
+                    -- Work someone is waiting for (an inspection, an upload, a requested
+                    -- validation) goes before background monitoring.
+                    ORDER BY (type = ANY(%(background)s)), run_after
                     FOR UPDATE SKIP LOCKED
                     LIMIT 1)
             RETURNING id::text, type, payload, attempts, max_attempts
             """,
-            {"worker": worker_id, "types": types},
+            {"worker": worker_id, "types": types, "background": list(BACKGROUND_TYPES)},
         ).fetchone()
     if row is None:
         return None

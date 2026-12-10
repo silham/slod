@@ -148,6 +148,12 @@ enum ValidationRunStatus {
   FAILED
 }
 
+// AUTOMATED runs come from the worker; MANUAL runs hold a reviewer's recorded finding.
+enum ValidationRunKind {
+  AUTOMATED
+  MANUAL
+}
+
 enum ValidationOutcome {
   PASS
   WARN
@@ -747,6 +753,7 @@ model ValidationRun {
   submissionId     String?             @map("submission_id") @db.Uuid
   submission       Submission?         @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   datasetVersion   String?             @map("dataset_version")
+  kind             ValidationRunKind   @default(AUTOMATED)
   status           ValidationRunStatus @default(QUEUED)
   validatorVersion String              @map("validator_version")
   // { passed, failed, warnings, skipped, errors }
@@ -760,6 +767,7 @@ model ValidationRun {
   results ValidationResult[]
 
   @@index([datasetId, createdAt(sort: Desc)])
+  @@index([datasetId, kind, status])
   @@index([submissionId])
   @@map("validation_runs")
 }

@@ -23,7 +23,8 @@ import time
 import zlib
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from typing import Protocol
+from pathlib import Path
+from typing import BinaryIO, Protocol
 from urllib.parse import urljoin, urlsplit
 
 import urllib3
@@ -253,7 +254,20 @@ class SafeFetcher:
     def get(self, url: str, *, accept: str = "*/*", limits: Limits | None = None) -> Response:
         return self.request("GET", url, accept=accept, limits=limits)
 
-    def request(self, method: str, url: str, *, accept: str = "*/*", limits: Limits | None = None) -> Response:
+    def download(self, url: str, dest: Path, *, limits: Limits) -> Response:
+        """GET ``url`` into the file ``dest`` (never into memory), with the same checks as ``get``."""
+        with dest.open("wb") as sink:
+            return self.request("GET", url, limits=limits, sink=sink)
+
+    def request(
+        self,
+        method: str,
+        url: str,
+        *,
+        accept: str = "*/*",
+        limits: Limits | None = None,
+        sink: BinaryIO | None = None,
+    ) -> Response:
         lim = limits or self.limits
         deadline = time.monotonic() + lim.total_timeout
         redirects: list[str] = []
@@ -280,7 +294,13 @@ class SafeFetcher:
                     if raw.status == 303 and method != "HEAD":
                         method = "GET"
                     continue
-                body = b"" if method == "HEAD" else _read_body(raw, lim.max_bytes, deadline)
+                if method == "HEAD" or (sink is not None and not 200 <= raw.status < 300):
+                    body = b""  # a download's error page is not needed, only its status
+                elif sink is not None:
+                    _read_body(raw, lim.max_bytes, deadline, sink)
+                    body = b""
+                else:
+                    body = _read_body(raw, lim.max_bytes, deadline)
                 return Response(current, raw.status, dict(raw.headers), body, redirects)
             finally:
                 raw.release()
@@ -311,7 +331,8 @@ class SafeFetcher:
             raise FetchError("connection_failed") from err
 
 
-def _read_body(raw: RawResponse, max_bytes: int, deadline: float) -> bytes:
+def _read_body(raw: RawResponse, max_bytes: int, deadline: float, sink: BinaryIO | None = None) -> bytes:
+    """Read the (decoded) body, capped at ``max_bytes``: into memory, or written to ``sink`` when given."""
     encoding = (raw.headers.get("content-encoding") or "identity").strip().lower()
     if encoding in ("identity", ""):
         decoder = None
@@ -323,30 +344,36 @@ def _read_body(raw: RawResponse, max_bytes: int, deadline: float) -> bytes:
         raise FetchError("unsupported_encoding")
 
     out = bytearray()
+    total = 0
+
+    def emit(data: bytes) -> None:
+        nonlocal total
+        total += len(data)
+        if total > max_bytes:
+            raise FetchError("too_large")
+        if sink is not None:
+            sink.write(data)
+        else:
+            out.extend(data)
+
     try:
         for chunk in raw.stream(16 * 1024):
             if time.monotonic() > deadline:
                 raise FetchError("timeout")
             if decoder is None:
-                out += chunk
+                emit(chunk)
             else:
                 data = chunk
                 while data:
                     # Never let one compressed chunk expand past the remaining budget.
-                    out += decoder.decompress(data, max_bytes - len(out) + 1)
-                    if len(out) > max_bytes:
-                        break
+                    emit(decoder.decompress(data, max_bytes - total + 1))
                     data = decoder.unconsumed_tail
-            if len(out) > max_bytes:
-                raise FetchError("too_large")
         if decoder is not None:
-            out += decoder.flush()
+            emit(decoder.flush())
     except zlib.error as err:
         raise FetchError("bad_encoding") from err
     except (ReadTimeoutError, TimeoutError) as err:
         raise FetchError("timeout") from err
     except (ProtocolError, OSError) as err:
         raise FetchError("connection_failed") from err
-    if len(out) > max_bytes:
-        raise FetchError("too_large")
     return bytes(out)

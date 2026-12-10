@@ -7,8 +7,9 @@ import { one, PageHeading, pageNumber, Skeleton } from "@/components/admin/admin
 import { EmptyState } from "@/components/catalogue/empty-state";
 import { ScrollRegion } from "@/components/catalogue/scroll-region";
 import { Pagination } from "@/components/catalogue/pagination";
+import { RunSummary } from "@/components/quality/check-results";
 import { Badge } from "@/components/ui/badge";
-import { requirePageAccess } from "@/server/authz";
+import { can, requirePageAccess } from "@/server/authz";
 import { listValidationRuns } from "@/server/modules/administration/quality";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/admin/quality">): Promise<Metadata> {
@@ -34,6 +35,8 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pa
   const actor = await requirePageAccess("validation.read", { returnTo: getPathname({ href: "/admin/quality", locale }), locale });
   const sp = await searchParams;
   const runs = await listValidationRuns(actor, { page: pageNumber(one(sp.page)) });
+  // The dataset's admin page needs editor rights; reviewers see the title only.
+  const canEdit = can(actor, "dataset.edit");
   const t = await getTranslations({ locale, namespace: "Admin.quality" });
   const enums = await getTranslations({ locale, namespace: "Enums" });
   const format = await getFormatter({ locale });
@@ -49,7 +52,13 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pa
                 {t("columns.target")}
               </th>
               <th scope="col" className="px-4 py-2 font-medium">
+                {t("columns.kind")}
+              </th>
+              <th scope="col" className="px-4 py-2 font-medium">
                 {t("columns.status")}
+              </th>
+              <th scope="col" className="px-4 py-2 font-medium">
+                {t("columns.summary")}
               </th>
               <th scope="col" className="px-4 py-2 font-medium">
                 {t("columns.validator")}
@@ -63,10 +72,12 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pa
             {runs.items.map((run) => (
               <tr key={run.id}>
                 <td className="px-4 py-2">
-                  {run.dataset ? (
+                  {run.dataset && canEdit ? (
                     <Link href={`/admin/datasets/${run.dataset.id}`} className="text-primary hover:underline">
                       {run.dataset.title}
                     </Link>
+                  ) : run.dataset ? (
+                    run.dataset.title
                   ) : run.submission ? (
                     <Link href={`/admin/submissions/${run.submission.id}`} className="text-primary hover:underline">
                       {t("submission")}
@@ -75,8 +86,18 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pa
                     "—"
                   )}
                 </td>
+                <td className="px-4 py-2 whitespace-nowrap">{enums(`ValidationRunKind.${run.kind}`)}</td>
                 <td className="px-4 py-2">
                   <Badge variant={run.status === "FAILED" ? "warning" : "muted"}>{enums(`ValidationRunStatus.${run.status}`)}</Badge>
+                </td>
+                <td className="px-4 py-2">
+                  <Link href={`/admin/quality/${run.id}`} className="inline-flex min-h-6 items-center text-primary hover:underline">
+                    {run.kind === "AUTOMATED" && run.status === "COMPLETED" ? (
+                      <RunSummary locale={locale} summary={run.summary} />
+                    ) : (
+                      t("viewRun")
+                    )}
+                  </Link>
                 </td>
                 <td className="px-4 py-2 font-mono text-xs">{run.validatorVersion}</td>
                 <td className="px-4 py-2 whitespace-nowrap">

@@ -162,6 +162,37 @@ test("an editor archives and restores the dataset", async ({ browser }) => {
   await context.close();
 });
 
+test("an editor runs validation and records a finding that appears publicly", async ({ browser }) => {
+  const finding = `Row totals match table 3 of the source report (${Date.now()}).`;
+  const context = await browser.newContext({ storageState: "playwright/.auth/editor.json" });
+  const page = await context.newPage();
+  await page.goto(`/admin/datasets?q=${encodeURIComponent(title)}`);
+  await page.getByRole("link", { name: title }).click();
+  const quality = page.getByRole("region", { name: "Quality" });
+  await expect(quality).toBeVisible();
+
+  // Approval queued a run; with a worker running it may already have finished, so either answer is right.
+  await page.getByRole("button", { name: "Run validation" }).click();
+  await expect(page.getByText(/Validation queued|A validation run is already queued/)).toBeVisible();
+  await expectNoA11yViolations(page);
+
+  await page.getByRole("combobox", { name: "Result" }).selectOption("WARN");
+  await page.getByRole("textbox", { name: "Finding" }).fill(finding);
+  await page.getByRole("button", { name: "Record finding" }).click();
+  await expect(page.getByText("Finding recorded.", { exact: false })).toBeVisible();
+
+  await page.getByRole("link", { name: "View results" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Validation run" })).toBeVisible();
+  await expectNoA11yViolations(page);
+
+  await page.goto(datasetPath);
+  const report = page.locator("#quality");
+  await expect(report.getByRole("heading", { name: "Reviewer findings" })).toBeVisible();
+  await expect(report.getByText(finding)).toBeVisible();
+  await expectNoA11yViolations(page);
+  await context.close();
+});
+
 test("an administrator sees users and the audit log", async ({ browser }) => {
   const context = await browser.newContext({ storageState: "playwright/.auth/admin.json" });
   const page = await context.newPage();

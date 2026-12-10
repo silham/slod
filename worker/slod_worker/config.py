@@ -35,6 +35,16 @@ class Config:
     zip_max_entry_uncompressed: int = 100 * 1024 * 1024  # <= clamd MaxFileSize
     zip_max_ratio: int = 100
     zip_max_depth: int = 1
+    # dataset.validate: a run must finish well inside the job lease.
+    validation_budget_seconds: int = 600
+    validation_max_files: int = 5
+    validation_max_external_bytes: int = 50 * 1024 * 1024
+    validation_max_source_urls: int = 10
+    # Availability monitoring (§13.4): how often each published dataset is checked,
+    # and how many checks the scheduler queues per tick (small, so contributors' jobs go first).
+    availability_interval_hours: int = 24
+    scheduler_seconds: int = 300
+    scheduler_batch: int = 20
 
     @classmethod
     def from_env(cls) -> Config:
@@ -60,4 +70,10 @@ class Config:
             zip_max_entries=_int("ZIP_MAX_ENTRIES", 1000),
             zip_max_total_uncompressed=_int("ZIP_MAX_TOTAL_BYTES", 400 * 1024 * 1024),
             zip_max_entry_uncompressed=_int("ZIP_MAX_ENTRY_BYTES", 100 * 1024 * 1024),
+            validation_budget_seconds=_int("VALIDATION_BUDGET_SECONDS", 600),
+            validation_max_files=_int("VALIDATION_MAX_FILES", 5),
+            validation_max_external_bytes=_int("VALIDATION_MAX_EXTERNAL_BYTES", 50 * 1024 * 1024),
+            availability_interval_hours=_int("AVAILABILITY_INTERVAL_HOURS", 24),
+            scheduler_seconds=_int("SCHEDULER_SECONDS", 300),
+            scheduler_batch=_int("SCHEDULER_BATCH", 20),
         )

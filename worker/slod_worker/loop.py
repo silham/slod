@@ -8,7 +8,7 @@ import time
 
 import psycopg
 
-from . import queue
+from . import queue, scheduler
 from .config import Config
 from .errors import JobError
 from .jobs import Context, Handler, load_all
@@ -69,6 +69,7 @@ def run_forever(config: Config, services: dict | None = None) -> None:
 
     conn = queue.connect(config.database_url)
     last_reap = 0.0
+    last_schedule = 0.0
     log.info("worker %s ready for %s", config.worker_id, ", ".join(sorted(handlers)))
     while not stopping:
         try:
@@ -77,6 +78,13 @@ def run_forever(config: Config, services: dict | None = None) -> None:
                 if reaped:
                     log.warning("returned %d abandoned job(s) to the queue", reaped)
                 last_reap = time.monotonic()
+            if "availability.check" in handlers and time.monotonic() - last_schedule > config.scheduler_seconds:
+                queued = scheduler.queue_availability_checks(
+                    conn, interval_hours=config.availability_interval_hours, batch=config.scheduler_batch
+                )
+                if queued:
+                    log.info("queued %d availability check(s)", queued)
+                last_schedule = time.monotonic()
             if run_one(conn, config, handlers, services) is None:
                 time.sleep(config.poll_seconds)
         except psycopg.OperationalError:

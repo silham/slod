@@ -48,6 +48,6 @@ def register(job_type: str) -> Callable[[type], type]:
 
 def load_all() -> dict[str, Handler]:
     # Importing a module registers its handler.
-    from . import file_validate, repo_inspect  # noqa: F401
+    from . import availability_check, dataset_validate, file_validate, repo_inspect  # noqa: F401
 
     return REGISTRY

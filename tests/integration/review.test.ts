@@ -110,6 +110,8 @@ afterAll(async () => {
   const srcIds = [...subs.map((s) => s.suggestedSourceId), ...tagged.map((s) => s.id)].filter((x): x is string => Boolean(x));
   const pubIds = subs.map((s) => s.suggestedPublicationId).filter((x): x is string => Boolean(x));
 
+  const runs = await db.validationRun.findMany({ where: { datasetId: { in: datasets.map((d) => d.id) } }, select: { id: true } });
+  for (const run of runs) await db.job.deleteMany({ where: { type: "dataset.validate", payload: { path: ["runId"], equals: run.id } } });
   await db.auditLog.deleteMany({ where: { OR: [{ actorId: { in: userIds } }, { entityId: { in: datasets.map((d) => d.id) } }] } });
   await db.dataset.deleteMany({ where: { id: { in: datasets.map((d) => d.id) } } });
   await db.submission.deleteMany({ where: { submitterId: { in: userIds } } });
@@ -287,6 +289,12 @@ describe("approve a new dataset", () => {
     const actions = (await db.auditLog.findMany({ where: { OR: [{ entityId: id }, { entityId: dataset.id }] } })).map((a) => a.action);
     expect(actions).toEqual(expect.arrayContaining(["submission.start_review", "submission.approve", "dataset.publish"]));
 
+    // Approval queues automated validation of the new record, with its job, in the same transaction.
+    const runs = await db.validationRun.findMany({ where: { datasetId: dataset.id } });
+    // (A dev worker sharing this database may already have picked it up, so the status is not asserted.)
+    expect(runs).toEqual([expect.objectContaining({ kind: "AUTOMATED", datasetVersion: "1.0.0" })]);
+    expect(await db.job.count({ where: { type: "dataset.validate", payload: { path: ["runId"], equals: runs[0]!.id } } })).toBe(1);
+
     // Public now.
     expect((await getPublishedDataset(slug))?.title).toBe(proposal().title);
     expect((await getSubmissionTimeline(alice, id)).map((e) => e.event)).toEqual(["create", "submit", "start_review", "approve"]);
@@ -314,6 +322,10 @@ describe("approve a new dataset", () => {
     expect(after.versions.map((v) => v.version).sort()).toEqual(["1.0.0", "1.1.0"]);
     expect(after.sources).toHaveLength(1); // the same link, not a duplicate
     expect(after.slug).toBe(slug);
+    // Approving the update queues validation unless a run is still pending; the worker stamps
+    // the version it actually checked, so a pending run covers 1.1.0. Never two at once.
+    expect(await db.validationRun.count({ where: { datasetId, status: { in: ["QUEUED", "RUNNING"] } } })).toBeLessThanOrEqual(1);
+    expect(await db.validationRun.count({ where: { datasetId } })).toBeGreaterThanOrEqual(1);
   });
 });
 

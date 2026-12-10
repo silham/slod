@@ -16,6 +16,7 @@ import { absoluteUrl } from "@/lib/site";
 import { bibtexCitation, plainTextCitation, type CitationInput } from "@/lib/citation";
 import { jsonLdString } from "@/lib/json-ld";
 import { formatBytes, formatTemporal } from "@/lib/format";
+import { CheckResults, RunSummary } from "@/components/quality/check-results";
 import { getPrerenderDatasetSlugs, getPublishedDataset, type DatasetDetail } from "@/server/modules/catalogue/queries";
 import { parseDataDictionary, parseSamplePreview } from "@/server/modules/catalogue/json-fields";
 
@@ -475,52 +476,62 @@ export default async function DatasetPage({ params }: PageProps<"/[locale]/datas
                 ) : null}
                 <p className="mt-3 text-xs text-muted-foreground">{t("quality.noGovernmentEndorsement")}</p>
               </div>
+              {dataset.repositoryCheck ? (
+                <div className="rounded-xl border p-4 text-sm">
+                  <p className="font-medium">{t("quality.repository")}</p>
+                  <p className="mt-1 text-muted-foreground">
+                    {t(
+                      dataset.repositoryCheck.status === "AVAILABLE"
+                        ? "quality.repositoryAvailable"
+                        : dataset.repositoryCheck.status === "UNAVAILABLE"
+                          ? "quality.repositoryUnavailable"
+                          : "quality.repositoryUndetermined",
+                      { date: date(dataset.repositoryCheck.checkedAt) },
+                    )}
+                    {dataset.repositoryCheck.status !== "AVAILABLE" && dataset.lastAvailableAt
+                      ? ` ${t("quality.lastAvailable", { date: date(dataset.lastAvailableAt) })}`
+                      : null}
+                  </p>
+                </div>
+              ) : null}
               {latestRun ? (
-                <div className="rounded-xl border">
-                  <p className="border-b p-4 text-sm">
+                <div className="space-y-3">
+                  <p className="text-sm">
                     {t("quality.lastRun", {
                       date: latestRun.finishedAt ? date(latestRun.finishedAt) : "—",
-                      version: latestRun.validatorVersion,
+                      version: latestRun.datasetVersion ?? dataset.version,
                     })}
                     <br />
-                    <span className="text-muted-foreground">{runSummaryText(latestRun.summary, t)}</span>
+                    <span className="text-muted-foreground">
+                      <RunSummary locale={locale} summary={latestRun.summary} />
+                    </span>
                   </p>
-                  <ScrollRegion label={t("sections.quality")}>
-                    <table className="w-full text-sm">
-                      <thead className="text-left text-muted-foreground">
-                        <tr>
-                          <th scope="col" className="px-4 py-2 font-medium">
-                            {t("quality.check")}
-                          </th>
-                          <th scope="col" className="px-4 py-2 font-medium">
-                            {t("quality.outcome")}
-                          </th>
-                          <th scope="col" className="px-4 py-2 font-medium">
-                            {t("quality.message")}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {latestRun.results.map((r) => (
-                          <tr key={r.id} className="border-t align-top">
-                            <th scope="row" className="px-4 py-2 text-left font-mono text-xs font-normal">
-                              {r.checkKey}
-                            </th>
-                            <td className="px-4 py-2">
-                              <Badge variant={r.outcome === "PASS" ? "default" : r.outcome === "WARN" ? "warning" : "outline"}>
-                                {tEnums(`ValidationOutcome.${r.outcome}`)}
-                              </Badge>
-                            </td>
-                            <td className="px-4 py-2 text-muted-foreground">{r.message ?? "—"}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </ScrollRegion>
+                  <CheckResults locale={locale} results={latestRun.results} label={t("sections.quality")} />
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">{t("quality.noRuns")}</p>
               )}
+              {dataset.findings.length > 0 ? (
+                <div className="space-y-2">
+                  <h3 className="text-sm font-semibold">{t("quality.findings")}</h3>
+                  <p className="text-xs text-muted-foreground">{t("quality.findingsNote")}</p>
+                  <ul className="divide-y rounded-xl border">
+                    {dataset.findings.map((f) =>
+                      f.results[0] ? (
+                        <li key={f.id} className="space-y-1 px-4 py-3 text-sm">
+                          <p className="flex flex-wrap items-center gap-2">
+                            <Badge variant={f.results[0].outcome === "PASS" ? "default" : "warning"}>
+                              {tEnums(`ValidationOutcome.${f.results[0].outcome}`)}
+                            </Badge>
+                            <span className="text-xs text-muted-foreground">{date(f.createdAt)}</span>
+                          </p>
+                          <p className="break-words whitespace-pre-line">{f.results[0].message}</p>
+                        </li>
+                      ) : null,
+                    )}
+                  </ul>
+                </div>
+              ) : null}
             </div>
           </DetailSection>
 
@@ -676,17 +687,6 @@ function languageName(code: string, locale: string) {
   } catch {
     return code;
   }
-}
-
-type Translator = Awaited<ReturnType<typeof getTranslations<"Dataset">>>;
-
-function runSummaryText(summary: unknown, t: Translator) {
-  const s = (summary ?? {}) as Record<string, number>;
-  return t("quality.summary", {
-    passed: s.passed ?? 0,
-    warnings: s.warnings ?? 0,
-    failed: s.failed ?? 0,
-  });
 }
 
 /** schema.org Dataset JSON-LD (Google Dataset Search). DCAT export is Phase 2. */

@@ -410,7 +410,7 @@ async function SimilarSection({ view, locale }: { view: ReviewView; locale: Loca
             {view.similarDatasets.map((d) => (
               <li key={d.slug}>
                 {d.publicationStatus === "PUBLISHED" ? (
-                  <Link href={`/datasets/${d.slug}`} className="text-primary hover:underline">
+                  <Link href={`/datasets/${d.slug}`} className="inline-flex min-h-6 items-center text-primary hover:underline">
                     {d.title}
                   </Link>
                 ) : (
@@ -430,7 +430,7 @@ async function SimilarSection({ view, locale }: { view: ReviewView; locale: Loca
             {view.similarSources.map((s) => (
               <li key={s.slug}>
                 {s.isPublic ? (
-                  <Link href={`/sources/${s.slug}`} className="text-primary hover:underline">
+                  <Link href={`/sources/${s.slug}`} className="inline-flex min-h-6 items-center text-primary hover:underline">
                     {s.name}
                   </Link>
                 ) : (
