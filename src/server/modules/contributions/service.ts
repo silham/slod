@@ -7,6 +7,7 @@ import { db, type Tx } from "@/server/db";
 import { recordAudit } from "@/server/lib/audit";
 import { enqueueJob } from "@/server/lib/jobs";
 import { checkPublicUrl } from "@/server/lib/url-guard";
+import { parseDataDictionary } from "@/server/modules/catalogue/json-fields";
 import { publicSourceWhere, publishedDatasetWhere } from "@/server/modules/catalogue/published";
 import {
   datasetDraftSchema,
@@ -205,6 +206,28 @@ export async function createUpdateSubmission(actor: Actor, datasetId: string): P
   });
   if (recent >= LIMITS.submissionsCreatedPerDay) return fail("rateLimited");
 
+  const proposal = datasetAsDraft(dataset);
+
+  const created = await db.submission.create({
+    data: {
+      // Uploaded datasets take new files through an update; hosted ones a new link.
+      type: dataset.hostingProvider === "SLOD" ? "DIRECT_UPLOAD" : "EXTERNAL_REPOSITORY",
+      kind: "UPDATE",
+      datasetId,
+      submitterId: actor.userId,
+      repositoryUrl: dataset.repositoryUrl,
+      detectedProvider: dataset.hostingProvider,
+      proposedMetadata: toJson(proposal),
+    },
+    select: { id: true },
+  });
+  return { ok: true, id: created.id };
+}
+
+/** A published dataset as a draft proposal: the starting point of an update, and the "before" side of its diff. */
+export type DatasetWithSources = Prisma.DatasetGetPayload<{ include: { sources: { include: { publication: true } } } }>;
+
+export function datasetAsDraft(dataset: DatasetWithSources): DatasetDraft {
   const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : undefined);
   const draft: DatasetDraft = {
     title: dataset.title,
@@ -239,24 +262,11 @@ export async function createUpdateSubmission(actor: Actor, datasetId: string): P
     assumptions: dataset.assumptions ?? undefined,
     limitations: dataset.limitations ?? undefined,
     knownIssues: dataset.knownIssues ?? undefined,
+    dataDictionary: parseDataDictionary(dataset.dataDictionary),
   };
   // Stored values may predate today's rules; keep only what still validates.
   const parsed = datasetDraftSchema.safeParse(draft);
-  const proposal = parsed.success ? parsed.data : stripInvalid(draft);
-
-  const created = await db.submission.create({
-    data: {
-      type: "EXTERNAL_REPOSITORY",
-      kind: "UPDATE",
-      datasetId,
-      submitterId: actor.userId,
-      repositoryUrl: dataset.repositoryUrl,
-      detectedProvider: dataset.hostingProvider,
-      proposedMetadata: toJson(proposal),
-    },
-    select: { id: true },
-  });
-  return { ok: true, id: created.id };
+  return parsed.success ? parsed.data : stripInvalid(draft);
 }
 
 // ── Drafts ───────────────────────────────────────────────────────────────────
@@ -365,6 +375,8 @@ export async function submitSubmission(actor: Actor, id: string): Promise<Result
       status: true,
       repositoryUrl: true,
       proposedMetadata: true,
+      suggestedSourceId: true,
+      suggestedPublicationId: true,
       files: { select: { status: true } },
     },
   });
@@ -376,17 +388,20 @@ export async function submitSubmission(actor: Actor, id: string): Promise<Result
   });
   if (recentSubmits >= LIMITS.submissionsSubmittedPerDay) return fail("rateLimited");
 
-  if (s.type === "GOVERNMENT_SOURCE") return submitSuggestion(actor, s.id, s.status, s.proposedMetadata);
+  if (s.type === "GOVERNMENT_SOURCE") return submitSuggestion(actor, s, s.proposedMetadata);
 
   const parsed = datasetSubmitSchema.safeParse(s.proposedMetadata);
   if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) };
   const proposal = parsed.data;
 
   const errors: FieldErrors = {};
-  if (s.type === "EXTERNAL_REPOSITORY" && !s.repositoryUrl) errors.repositoryUrl = "repositoryRequired";
+  // An update may change metadata only: it needs no new link or file, but never
+  // goes to review with a file still being checked.
+  const isNew = s.kind === "NEW";
+  if (isNew && s.type === "EXTERNAL_REPOSITORY" && !s.repositoryUrl) errors.repositoryUrl = "repositoryRequired";
   if (s.type === "DIRECT_UPLOAD") {
     if (s.files.some((f) => ["PENDING_UPLOAD", "QUARANTINED", "VALIDATING"].includes(f.status))) errors.files = "filesStillProcessing";
-    else if (!s.files.some((f) => f.status === "ACCEPTED")) errors.files = "needsAcceptedFile";
+    else if (isNew && !s.files.some((f) => f.status === "ACCEPTED")) errors.files = "needsAcceptedFile";
   }
   const category = await db.category.findFirst({
     where: { id: proposal.categoryId, isActive: true, parentId: null },
@@ -409,7 +424,12 @@ export async function submitSubmission(actor: Actor, id: string): Promise<Result
   return { ok: true };
 }
 
-async function submitSuggestion(actor: SignedIn, id: string, from: SubmissionStatus, raw: unknown): Promise<Result> {
+async function submitSuggestion(
+  actor: SignedIn,
+  s: { id: string; status: SubmissionStatus; suggestedSourceId: string | null; suggestedPublicationId: string | null },
+  raw: unknown,
+): Promise<Result> {
+  const { id, status: from } = s;
   const parsed = suggestionSubmitSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) };
   const p: SuggestionProposal = parsed.data;
@@ -420,43 +440,58 @@ async function submitSuggestion(actor: SignedIn, id: string, from: SubmissionSta
 
   await db.$transaction(async (tx) => {
     // Suggestions become private DISCOVERED records for the source-review
-    // workflow. Nothing becomes public until a reviewer approves it.
+    // workflow. Nothing becomes public until a reviewer approves it. A
+    // resubmission (after a request for changes) updates the records it
+    // created the first time instead of adding new ones.
     let sourceId = p.existingSourceId ?? null;
+    let ownSourceId: string | null = null;
     if (!sourceId) {
-      const source = await tx.source.create({
-        data: {
-          slug: await uniqueSourceSlug(tx, p.institutionName!),
-          name: p.institutionName!,
-          acronym: p.institutionAcronym,
-          website: p.institutionWebsite,
-          institutionType: p.institutionType!,
-          discoveryStatus: "DISCOVERED",
-          isPublic: false,
-        },
-        select: { id: true },
-      });
-      sourceId = source.id;
+      const data = {
+        name: p.institutionName!,
+        acronym: p.institutionAcronym ?? null,
+        website: p.institutionWebsite ?? null,
+        institutionType: p.institutionType!,
+      };
+      const reusable = s.suggestedSourceId
+        ? await tx.source.findFirst({ where: { id: s.suggestedSourceId, isPublic: false }, select: { id: true } })
+        : null;
+      const source = reusable
+        ? await tx.source.update({ where: { id: reusable.id }, data, select: { id: true } })
+        : await tx.source.create({
+            data: { ...data, slug: await uniqueSourceSlug(tx, p.institutionName!), discoveryStatus: "DISCOVERED", isPublic: false },
+            select: { id: true },
+          });
+      sourceId = ownSourceId = source.id;
     }
     let publicationId: string | null = null;
     if (p.kind !== "INSTITUTION") {
-      const publication = await tx.publication.create({
-        data: {
-          sourceId,
-          title: p.publicationTitle!,
-          url: p.publicationUrl!,
-          publicationType: p.publicationType!,
-          publicationYear: p.publicationYear,
-          notes: p.notes,
-          discoveryStatus: "DISCOVERED",
-          isPublic: false,
-        },
-        select: { id: true },
-      });
+      const data = {
+        sourceId,
+        title: p.publicationTitle!,
+        url: p.publicationUrl!,
+        publicationType: p.publicationType!,
+        publicationYear: p.publicationYear ?? null,
+        notes: p.notes ?? null,
+      };
+      const reusable = s.suggestedPublicationId
+        ? await tx.publication.findFirst({ where: { id: s.suggestedPublicationId, isPublic: false }, select: { id: true } })
+        : null;
+      const publication = reusable
+        ? await tx.publication.update({ where: { id: reusable.id }, data, select: { id: true } })
+        : await tx.publication.create({ data: { ...data, discoveryStatus: "DISCOVERED", isPublic: false }, select: { id: true } });
       publicationId = publication.id;
+    } else if (s.suggestedPublicationId) {
+      await tx.publication.deleteMany({ where: { id: s.suggestedPublicationId, isPublic: false, datasets: { none: {} } } });
+    }
+    if (s.suggestedSourceId && s.suggestedSourceId !== ownSourceId) {
+      // Switched to an existing source: drop the private record made earlier, once nothing uses it.
+      await tx.source.deleteMany({
+        where: { id: s.suggestedSourceId, isPublic: false, datasets: { none: {} }, publications: { none: {} } },
+      });
     }
     await tx.submission.update({
       where: { id },
-      data: { suggestedSourceId: p.existingSourceId ? null : sourceId, suggestedPublicationId: publicationId },
+      data: { suggestedSourceId: ownSourceId, suggestedPublicationId: publicationId },
     });
     await markSubmitted(tx, actor.userId, id, from, toJson(p));
   });

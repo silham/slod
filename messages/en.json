@@ -46,7 +46,8 @@
     "dashboard": "Dashboard",
     "signOut": "Sign out",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "admin": "Admin"
   },
   "Footer": {
     "explore": "Explore",
@@ -167,6 +168,45 @@
       "si": "Sinhala",
       "ta": "Tamil",
       "mul": "Several languages"
+    },
+    "ReviewDecision": {
+      "APPROVE": "Approved",
+      "REJECT": "Rejected",
+      "REQUEST_CHANGES": "Changes requested",
+      "COMMENT": "Comment"
+    },
+    "SourceDiscoveryStatus": {
+      "DISCOVERED": "Discovered",
+      "PENDING_REVIEW": "Pending review",
+      "APPROVED": "Approved",
+      "EXTRACTION_PLANNED": "Extraction planned",
+      "PROCESSING": "Processing",
+      "PROCESSED": "Processed",
+      "ARCHIVED": "Archived"
+    },
+    "IssueType": {
+      "BROKEN_LINK": "Broken link",
+      "INCORRECT_DATA": "Incorrect data",
+      "MISSING_ATTRIBUTION": "Missing attribution",
+      "LICENSING": "Licensing problem",
+      "SENSITIVE_INFORMATION": "Sensitive information",
+      "OTHER": "Other"
+    },
+    "IssueStatus": {
+      "OPEN": "Open",
+      "ACKNOWLEDGED": "Acknowledged",
+      "RESOLVED": "Resolved",
+      "DISMISSED": "Dismissed"
+    },
+    "PublicationStatus": {
+      "PUBLISHED": "Published",
+      "ARCHIVED": "Archived"
+    },
+    "ValidationRunStatus": {
+      "QUEUED": "Queued",
+      "RUNNING": "Running",
+      "COMPLETED": "Completed",
+      "FAILED": "Failed"
     }
   },
   "Home": {
@@ -276,8 +316,7 @@
       "download": "Download",
       "copyCitation": "Copy citation",
       "copyUrl": "Copy dataset URL",
-      "reportProblem": "Report a problem",
-      "reportProblemNotice": "Problem reports open when contributor accounts launch. Until then, see the Corrections and Retractions Policy for how errors are handled."
+      "reportProblem": "Report a problem"
     },
     "sectionsNav": "On this page",
     "sections": {
@@ -372,6 +411,16 @@
       "publisherName": "Sri Lanka Open Data Directory (SLOD)",
       "datasetLabel": "Data set",
       "accessed": "Accessed {date}"
+    },
+    "report": {
+      "title": "Report a problem",
+      "intro": "Tell the reviewers what is wrong with this dataset's record.",
+      "type": "What kind of problem?",
+      "description": "Details",
+      "descriptionHint": "What you found and where. Do not include personal information.",
+      "submit": "Send report",
+      "sent": "Thank you. Reviewers will look at your report.",
+      "signIn": "Sign in to report a problem"
     }
   },
   "Categories": {
@@ -742,7 +791,7 @@
       "sourceOrNotApplicable": "Name the original source, or confirm there is none.",
       "endBeforeStart": "The end date is before the start date.",
       "forbidden": "You need a verified account to do this.",
-      "notFound": "This submission could not be found.",
+      "notFound": "This item could not be found, or you do not have access to it.",
       "notEditable": "This submission can no longer be edited.",
       "notDeletable": "Only drafts that were never submitted can be deleted.",
       "wrongType": "This action does not apply to this kind of submission.",
@@ -787,7 +836,433 @@
       "upload_size_mismatch": "The uploaded file does not match the expected size.",
       "storageUnavailable": "File uploads are not available right now.",
       "tooManyFiles": "This submission already has the maximum number of files.",
-      "repositoryRequired": "Add the repository URL above and retrieve its metadata before submitting."
+      "repositoryRequired": "Add the repository URL above and retrieve its metadata before submitting.",
+      "mustPass": "Confirm this item before approving.",
+      "noteRequired": "Write a note for the contributor.",
+      "sourceUnresolved": "Choose an existing source or describe a new one.",
+      "sourceNotPublic": "This source is not public. Choose a public source.",
+      "approveNeedsEditor": "Only editors can approve and publish.",
+      "ownSubmission": "You cannot review your own submission.",
+      "notReviewable": "This submission is not waiting for review.",
+      "conflict": "Someone else decided on this submission first. Reload the page.",
+      "proposalInvalid": "The proposal no longer passes validation. Request changes instead.",
+      "contributorMissing": "The contributor's profile is missing.",
+      "datasetMissing": "The dataset this update belongs to no longer exists.",
+      "repositoryMissing": "This submission has no repository link.",
+      "notPublished": "Only published datasets can be featured.",
+      "needsValidationRun": "Data validated needs a completed validation run for this dataset.",
+      "sourceInUse": "Published datasets cite this source. Archive or update them first.",
+      "publicationInUse": "Published datasets cite this publication. Archive or update them first.",
+      "notYourself": "You cannot change your own account here.",
+      "lastSuperAdmin": "This is the last active super administrator.",
+      "noAffiliation": "This contributor has not stated an affiliation.",
+      "signInToReport": "Sign in to report a problem."
+    }
+  },
+  "Admin": {
+    "title": "Administration",
+    "nav": {
+      "label": "Administration",
+      "overview": "Overview",
+      "submissions": "Review queue",
+      "datasets": "Datasets",
+      "sources": "Sources",
+      "users": "Users",
+      "issues": "Issues",
+      "quality": "Quality",
+      "audit": "Audit log"
+    },
+    "overview": {
+      "title": "Administration",
+      "intro": "Review submissions and look after the catalogue.",
+      "counts": {
+        "openReviews": "Waiting for review",
+        "needsChanges": "Waiting for the contributor",
+        "published": "Published datasets",
+        "archived": "Archived datasets",
+        "sourcesToReview": "Suggested sources to review",
+        "openIssues": "Open issues"
+      },
+      "activity": "Recent activity",
+      "noActivity": "Nothing recorded yet.",
+      "openQueue": "Open the review queue"
+    },
+    "queue": {
+      "title": "Review queue",
+      "intro": "Submissions waiting for a decision, oldest first.",
+      "filters": {
+        "label": "Show",
+        "open": "Waiting for review",
+        "needs_changes": "Waiting for the contributor",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "all": "All"
+      },
+      "type": "Type",
+      "anyType": "Any type",
+      "apply": "Apply",
+      "columns": {
+        "title": "Submission",
+        "submitter": "Contributor",
+        "status": "Status",
+        "submitted": "Submitted"
+      },
+      "untitled": "Untitled",
+      "yours": "Yours",
+      "empty": "Nothing here.",
+      "count": "{count, plural, one {# submission} other {# submissions}}"
+    },
+    "review": {
+      "title": "Review submission",
+      "back": "Back to the queue",
+      "submittedBy": "Submitted by {name}",
+      "submittedOn": "Submitted {date}",
+      "affiliationUnverified": "{affiliation} (unverified)",
+      "affiliationVerified": "{affiliation} (verified)",
+      "ownNotice": "You submitted this. Another reviewer must decide on it.",
+      "decided": {
+        "APPROVED": "Approved and published.",
+        "REJECTED": "Rejected. The contributor has been shown your note.",
+        "NEEDS_CHANGES": "Changes requested. The contributor has been shown your note.",
+        "UNDER_REVIEW": "Comment saved."
+      },
+      "startReview": "Start review",
+      "startReviewHint": "Tells the contributor that review has begun.",
+      "viewDataset": "View the published dataset",
+      "updateOf": "Update to {title}",
+      "sections": {
+        "repository": "Repository",
+        "files": "Files",
+        "proposal": "Proposal",
+        "changes": "Proposed changes",
+        "sources": "Sources",
+        "dictionary": "Data dictionary",
+        "suggestion": "Suggested source",
+        "similar": "Possible duplicates",
+        "reviews": "Earlier reviews",
+        "history": "History",
+        "decision": "Decision"
+      },
+      "repository": {
+        "url": "Link",
+        "provider": "Provider",
+        "inspection": "Metadata retrieval",
+        "notInspected": "Not retrieved",
+        "inspectedFor": "Retrieved for a different link; not used.",
+        "files": "{count, plural, one {# file listed} other {# files listed}}",
+        "licenseHint": "Licence stated by the repository: {license}"
+      },
+      "inspectionStatus": {
+        "PENDING": "Waiting",
+        "SUCCEEDED": "Retrieved",
+        "FAILED": "Failed"
+      },
+      "files": {
+        "none": "No files.",
+        "size": "Size",
+        "detected": "Detected type",
+        "rows": "{count, plural, one {# row} other {# rows}}",
+        "columns": "{count, plural, one {# column} other {# columns}}",
+        "rejected": "Rejected: {reason}"
+      },
+      "diff": {
+        "field": "Field",
+        "before": "Now",
+        "after": "Proposed",
+        "noChanges": "The proposal matches the published record.",
+        "showUnchanged": "Show unchanged fields",
+        "unchanged": "Unchanged",
+        "alsoChanged": "Also changed: {fields} (see below)."
+      },
+      "empty": "(empty)",
+      "sources": {
+        "none": "No sources given.",
+        "notApplicable": "The contributor says there is no separate original source.",
+        "existing": "{name}",
+        "freeText": "Not yet in SLOD: {name}",
+        "publication": "Publication: {title}",
+        "page": "Page: {page}",
+        "table": "Table: {table}"
+      },
+      "dictionary": {
+        "count": "{count, plural, one {# field documented} other {# fields documented}}",
+        "name": "Field",
+        "type": "Type",
+        "description": "Description"
+      },
+      "similar": {
+        "none": "No similar records found.",
+        "datasets": "Datasets with a similar title or the same link",
+        "sources": "Sources with a similar name",
+        "archived": "archived",
+        "private": "private"
+      },
+      "reviews": {
+        "none": "No earlier reviews.",
+        "internal": "Internal note (staff only)",
+        "public": "Note to contributor",
+        "by": "{name}, {date}"
+      },
+      "history": {
+        "none": "No history.",
+        "unknownActor": "System"
+      },
+      "decisionForm": {
+        "checklist": "Checklist",
+        "checklistHint": "Every item must be confirmed before approval.",
+        "level": "Verification level",
+        "levelHint": "Data validated needs documented validation checks and is set from the quality page.",
+        "levelKeep": "Keep the current level",
+        "resolve": "Sources to resolve",
+        "resolveHint": "The contributor named these sources in free text. Link each to a source in SLOD, or describe it as a new public source.",
+        "reference": "Reference {n}: {name}",
+        "noName": "(no name given)",
+        "publicationNamed": "Publication: {title} ({url})",
+        "mode": "Source",
+        "modeExisting": "An existing source",
+        "modeNew": "A new source",
+        "chooseSource": "Choose a source",
+        "newName": "Institution name",
+        "newAcronym": "Acronym",
+        "newWebsite": "Website",
+        "institutionType": "Institution type",
+        "publicationType": "Publication type",
+        "choose": "Choose…",
+        "publicNote": "Note to the contributor",
+        "publicNoteHint": "Shown to the contributor. Required for approval, rejection and change requests; on approval it is also recorded as the verification rationale.",
+        "internalNote": "Internal note",
+        "internalNoteHint": "Staff only. Never shown to the contributor.",
+        "approve": "Approve and publish",
+        "requestChanges": "Request changes",
+        "reject": "Reject",
+        "comment": "Save comment",
+        "working": "Saving…",
+        "approveEditorsOnly": "Only editors can approve and publish. You can comment, request changes or reject.",
+        "fixErrors": "Check the highlighted fields."
+      },
+      "checklist": {
+        "relevance": "Relevant to Sri Lanka",
+        "titleDescription": "Title and description are accurate",
+        "attribution": "Attribution is correct",
+        "originalSource": "Original source is identified",
+        "licensing": "Licensing is stated and acceptable",
+        "methodology": "Methodology is documented",
+        "structure": "Structure is usable",
+        "misleadingClaims": "No misleading claims",
+        "duplicates": "Not a duplicate",
+        "sensitiveData": "No sensitive personal data"
+      },
+      "fields": {
+        "categoryId": "Category",
+        "subcategoryId": "Subcategory",
+        "sources": "Sources",
+        "dataDictionary": "Data dictionary",
+        "originalSourceNotApplicable": "No separate original source"
+      },
+      "yes": "Yes",
+      "no": "No"
+    },
+    "audit": {
+      "actions": {
+        "submission": {
+          "submit": "Submitted",
+          "start_review": "Review started",
+          "request_changes": "Changes requested",
+          "approve": "Approved",
+          "reject": "Rejected",
+          "comment": "Comment added",
+          "delete_draft": "Draft deleted"
+        },
+        "dataset": {
+          "publish": "Dataset published",
+          "update": "Dataset updated",
+          "archive": "Dataset archived",
+          "restore": "Dataset restored",
+          "feature": "Dataset featured",
+          "unfeature": "Dataset unfeatured",
+          "verification": "Verification level changed"
+        },
+        "source": {
+          "publish": "Source made public",
+          "update": "Source updated"
+        },
+        "publication": {
+          "publish": "Publication made public",
+          "update": "Publication updated"
+        },
+        "user": {
+          "role_change": "Role changed",
+          "suspend": "Account suspended",
+          "unsuspend": "Account reinstated",
+          "affiliation_verify": "Affiliation verified",
+          "affiliation_unverify": "Affiliation verification withdrawn"
+        },
+        "issue": {
+          "status": "Issue status changed"
+        }
+      }
+    },
+    "common": {
+      "search": "Search",
+      "apply": "Apply",
+      "status": "Status",
+      "all": "All",
+      "public": "Public",
+      "private": "Private",
+      "save": "Save",
+      "reason": "Reason",
+      "reasonHint": "Recorded in the audit log.",
+      "empty": "Nothing here.",
+      "count": "{count, plural, one {# result} other {# results}}",
+      "done": {
+        "archived": "Dataset archived. It no longer appears on public pages.",
+        "restored": "Dataset restored to the catalogue.",
+        "featured": "Dataset featured on the home page.",
+        "unfeatured": "Dataset removed from the featured list.",
+        "level": "Verification level updated.",
+        "saved": "Saved.",
+        "role": "Role updated. It applies from the user's next request.",
+        "suspended": "Account suspended and signed out everywhere.",
+        "unsuspended": "Account reinstated.",
+        "affiliation": "Affiliation updated."
+      },
+      "viewPublic": "View public page",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "datasets": {
+      "title": "Datasets",
+      "intro": "Every dataset in the catalogue, archived ones included.",
+      "searchLabel": "Title or slug",
+      "statusFilter": {
+        "all": "Any status",
+        "PUBLISHED": "Published",
+        "ARCHIVED": "Archived"
+      },
+      "featured": "Featured",
+      "version": "Version {version}",
+      "by": "by {name}",
+      "detail": {
+        "back": "Back to datasets",
+        "state": "Publication",
+        "archive": "Archive dataset",
+        "archiveHint": "Archiving removes the dataset from every public page, search and the API. Its link returns not found. Nothing is deleted.",
+        "restore": "Restore to the catalogue",
+        "feature": "Feature on the home page",
+        "unfeature": "Remove from featured",
+        "level": "Verification level",
+        "levelRationale": "Rationale",
+        "levelRationaleHint": "Why this level is right. Recorded with the level.",
+        "setLevel": "Set level",
+        "distributions": "Distributions",
+        "noDistributions": "No distributions.",
+        "hosted": "Hosted by SLOD",
+        "versions": "Versions",
+        "verification": "Verification history",
+        "noVerification": "No verification records.",
+        "levelChange": "{previous} → {level}",
+        "levelSet": "Set to {level}",
+        "submissions": "Submissions",
+        "issues": "{count, plural, =0 {No open issues} one {# open issue} other {# open issues}}",
+        "editNote": "Metadata changes go through an update submission from the contributor, so they are reviewed and versioned."
+      }
+    },
+    "sources": {
+      "title": "Sources",
+      "intro": "Institutions in the source registry and their publications.",
+      "searchLabel": "Name or acronym",
+      "visibility": "Visibility",
+      "anyStatus": "Any discovery status",
+      "counts": "{publications, plural, one {# publication} other {# publications}} · {datasets, plural, one {# dataset} other {# datasets}}",
+      "detail": {
+        "back": "Back to sources",
+        "state": "Registry state",
+        "discoveryStatus": "Discovery status",
+        "makePublic": "Make public",
+        "makePrivate": "Make private",
+        "publications": "Publications",
+        "noPublications": "No publications.",
+        "website": "Website",
+        "privateHint": "Private sources are hidden from every public page."
+      }
+    },
+    "users": {
+      "title": "Users",
+      "intro": "Accounts, roles and suspensions.",
+      "searchLabel": "Name, email or username",
+      "anyRole": "Any role",
+      "suspended": "Suspended",
+      "unverifiedEmail": "Email not verified",
+      "submissions": "{count, plural, one {# submission} other {# submissions}}",
+      "detail": {
+        "back": "Back to users",
+        "joined": "Joined {date}",
+        "email": "Email",
+        "role": "Role",
+        "changeRole": "Change role",
+        "roleHint": "You can grant roles up to editor; only super administrators grant administrator roles.",
+        "notManageable": "You cannot change this account: it is your own, or it has a role at or above yours.",
+        "suspend": "Suspend account",
+        "suspendHint": "Signs the user out everywhere and blocks every change they could make. Their public profile is hidden.",
+        "unsuspend": "Reinstate account",
+        "suspendedBecause": "Suspended: {reason}",
+        "affiliation": "Affiliation",
+        "affiliationNone": "No affiliation stated.",
+        "verify": "Mark as verified",
+        "unverify": "Withdraw verification",
+        "verifiedOn": "Verified {date}",
+        "unverified": "Not verified",
+        "verifyHint": "Only verify after checking with the organisation. Verified affiliations are shown publicly."
+      }
+    },
+    "issues": {
+      "title": "Issues",
+      "intro": "Problems reported on published datasets.",
+      "filters": {
+        "open": "Open",
+        "closed": "Closed",
+        "all": "All"
+      },
+      "reportedBy": "Reported by {name} on {date}",
+      "anonymous": "a visitor",
+      "note": "Note",
+      "setStatus": "Update"
+    },
+    "quality": {
+      "title": "Quality",
+      "intro": "Validation runs on datasets and submissions.",
+      "empty": "No validation runs yet. Uploaded files are checked when they are submitted; scheduled re-validation arrives in a later release.",
+      "columns": {
+        "target": "Dataset or submission",
+        "status": "Status",
+        "validator": "Validator",
+        "finished": "Finished"
+      },
+      "submission": "Submission"
+    },
+    "auditLog": {
+      "title": "Audit log",
+      "intro": "Every administrative change, newest first.",
+      "entity": "Record type",
+      "anyEntity": "Any type",
+      "action": "Action starts with",
+      "entityId": "Record ID",
+      "columns": {
+        "when": "When",
+        "who": "Who",
+        "action": "Action",
+        "record": "Record",
+        "details": "Details"
+      },
+      "system": "System",
+      "entities": {
+        "submission": "Submission",
+        "dataset": "Dataset",
+        "source": "Source",
+        "publication": "Publication",
+        "user": "User",
+        "issue": "Issue"
+      }
     }
   }
 }

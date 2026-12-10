@@ -5,6 +5,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { hasAtLeast, normalizeRole } from "@/server/authz/roles";
 
 /**
  * Sign-in / account controls. Rendered client-side so the rest of the header
@@ -23,6 +24,12 @@ export function AuthControls({ stacked = false }: { stacked?: boolean }) {
   if (session) {
     return (
       <div className={wrap}>
+        {/* Cosmetic: /admin checks the role on the server. */}
+        {hasAtLeast(normalizeRole((session.user as { role?: unknown }).role), "reviewer") ? (
+          <Link href="/admin" className={buttonVariants({ variant: "ghost", size: "lg" })}>
+            {t("admin")}
+          </Link>
+        ) : null}
         <Link href="/dashboard" className={buttonVariants({ variant: "ghost", size: "lg" })}>
           {t("dashboard")}
         </Link>

@@ -60,7 +60,7 @@ export function isStorageConfigured(): boolean {
 }
 
 function objectUrl(c: StorageConfig, key: string): URL {
-  // Path-style addressing works for both R2 and MinIO.
+  // Path-style addressing works for both R2 and the local S3 gateway.
   const encoded = key.split("/").map(encodeURIComponent).join("/");
   return new URL(`${c.endpoint}/${encodeURIComponent(c.bucket)}/${encoded}`);
 }
@@ -85,6 +85,24 @@ export async function presignPut(
     aws: { signQuery: true, allHeaders: true },
   });
   return { url: signed.url, headers: { "Content-Type": UPLOAD_CONTENT_TYPE }, expiresInSeconds: PUT_EXPIRES_SECONDS };
+}
+
+const GET_EXPIRES_SECONDS = 5 * 60;
+
+/**
+ * A short-lived presigned GET for a published file. The response is forced to
+ * download as an attachment with a neutral type, so stored bytes are never
+ * rendered by the browser on the storage origin.
+ */
+export async function presignGet(key: string, fileName: string): Promise<string> {
+  const c = required();
+  const url = objectUrl(c, key);
+  url.searchParams.set("X-Amz-Expires", String(GET_EXPIRES_SECONDS));
+  const safeName = fileName.replace(/[^\w.\- ]+/g, "_").slice(0, 150) || "download";
+  url.searchParams.set("response-content-disposition", `attachment; filename="${safeName}"`);
+  url.searchParams.set("response-content-type", UPLOAD_CONTENT_TYPE);
+  const signed = await c.client.sign(new Request(url, { method: "GET" }), { aws: { signQuery: true } });
+  return signed.url;
 }
 
 /** Object size, or null when the object does not exist. */

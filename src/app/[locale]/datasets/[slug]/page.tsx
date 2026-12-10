@@ -10,6 +10,7 @@ import { VerificationBadge } from "@/components/catalogue/verification-badge";
 import { CopyButton } from "@/components/catalogue/copy-button";
 import { Markdown } from "@/components/catalogue/markdown";
 import { ViewBeacon } from "@/components/catalogue/view-beacon";
+import { ReportProblem } from "@/components/catalogue/report-problem";
 import { ScrollRegion } from "@/components/catalogue/scroll-region";
 import { absoluteUrl } from "@/lib/site";
 import { bibtexCitation, plainTextCitation, type CitationInput } from "@/lib/citation";
@@ -614,7 +615,7 @@ export default async function DatasetPage({ params }: PageProps<"/[locale]/datas
                   <Flag aria-hidden="true" />
                   {t("actions.reportProblem")}
                 </summary>
-                <p className="mt-2 rounded-lg bg-muted p-3 text-xs text-muted-foreground">{t("actions.reportProblemNotice")}</p>
+                <ReportProblem datasetId={dataset.id} />
               </details>
             </div>
           </section>

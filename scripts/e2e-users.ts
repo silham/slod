@@ -30,12 +30,18 @@ async function main() {
     }
     await db.user.update({ where: { email: u.email }, data: { emailVerified: true, role: u.role, banned: false } });
   }
-  // Start every run from no submissions, so the per-day submission limit is
-  // not used up by earlier runs (files and inspections cascade).
-  const { count } = await db.submission.deleteMany({
-    where: { submitter: { email: { in: E2E_USERS.map((u) => u.email) } } },
-  });
-  if (count) console.info(`removed ${count} earlier e2e submissions`);
+  // Start every run clean: no submissions, no datasets they published, and no
+  // audit rows (the per-day submit limit counts those). Files, inspections,
+  // versions and distributions cascade.
+  const emails = E2E_USERS.map((u) => u.email);
+  const users = await db.user.findMany({ where: { email: { in: emails } }, select: { id: true } });
+  const userIds = users.map((u) => u.id);
+  const datasets = await db.dataset.findMany({ where: { contributor: { userId: { in: userIds } } }, select: { id: true } });
+  const datasetIds = datasets.map((d) => d.id);
+  await db.auditLog.deleteMany({ where: { OR: [{ actorId: { in: userIds } }, { entityId: { in: datasetIds } }] } });
+  await db.dataset.deleteMany({ where: { id: { in: datasetIds } } });
+  const { count } = await db.submission.deleteMany({ where: { submitterId: { in: userIds } } });
+  if (count || datasetIds.length) console.info(`removed ${count} earlier e2e submissions and ${datasetIds.length} datasets`);
   console.info(`e2e users ready: ${E2E_USERS.map((u) => u.email).join(", ")}`);
 }
 
