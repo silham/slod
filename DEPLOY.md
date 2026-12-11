@@ -45,8 +45,8 @@ Add an application from your GitHub App with these settings:
 
 Also check:
 
-- **Preview deployments are off.** Every build applies migrations to the database it is given.
-- **"Use Docker Build Secrets" is off** (the default). The Dockerfile reads build arguments.
+- **Preview deployments are off.** A build applies migrations to the database it is given.
+- **"Use Docker Build Secrets" is off.** The Dockerfile reads build arguments.
 
 ### Environment variables
 
@@ -71,7 +71,8 @@ Coolify makes a new variable available at build time and at runtime. The build n
 Optional:
 
 - **GitHub or Google sign-in:** `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, or `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. These **must** be available at build time, because the sign-in pages are built with them. Redeploy after changing them. The callback URL is `https://your-domain/api/auth/callback/github` (or `/google`).
-- **Limits:** `API_RATE_LIMIT_PER_MINUTE` (default 60) and `UPLOAD_MAX_BYTES` (default 104857600).
+- **API rate limit:** `API_RATE_LIMIT_PER_MINUTE` (default 60). Make it available at build time as well as runtime, because the API documentation states the number.
+- **Upload limit:** `UPLOAD_MAX_BYTES` (default 104857600), runtime only. Set the same value on the worker.
 
 Do not set `SEED_DEMO`. Upstash is not needed while there is one web instance.
 
@@ -111,17 +112,17 @@ Without the worker, uploaded files, repository checks and validation runs stay q
 | `S3_SECRET_ACCESS_KEY` | Same as the web app                    |
 | `UPLOAD_MAX_BYTES`     | Only if you changed it for the web app |
 
-5. Deploy. The first time, ClamAV downloads its signatures, which takes several minutes. The worker starts once ClamAV is healthy.
+5. Deploy. The first time, ClamAV downloads its virus signatures, so it can take a few minutes. The worker starts once ClamAV is healthy.
 
 The worker's log should show `worker … ready for …`.
 
 To check that the worker reaches the scanner, open a terminal on the worker container and run:
 
 ```bash
-python -c "import socket; s = socket.create_connection(('clamav', 3310), 5); s.sendall(b'zPING\0'); print(s.recv(16))"
+python -c "import os, socket; s = socket.create_connection((os.environ['CLAMD_HOST'], 3310), 5); s.sendall(b'zPING\0'); print(s.recv(16))"
 ```
 
-It should print `b'PONG\x00'`.
+It should print `b'PONG\x00'`. If it cannot connect although ClamAV is healthy, set `CLAMD_HOST` on this resource to the ClamAV container's name and redeploy.
 
 ## 5. Try it end to end
 
@@ -135,6 +136,7 @@ Nobody can review their own submission, so create a second account with a differ
 
 - **Auto deploy** builds every push to `main` without waiting for CI. If you want CI to pass first, turn it off and press Deploy yourself.
 - **Migrations run during the build**, so the old version runs against the new schema until the new one takes over. Keep migrations additive. If a build fails after the migration step, the database stays migrated.
+- **After resetting or restoring the database**, force a rebuild without cache. A cached build skips the migration step.
 - **Rolling back** in Coolify restores the old app, not the old database.
 - **Changing `NEXT_PUBLIC_SITE_URL`** or the sign-in credentials needs a redeploy, not only a restart.
 - To avoid rebuilding the worker on every push, set its watch paths to `worker/**` and `docker-compose.worker.yml`.
