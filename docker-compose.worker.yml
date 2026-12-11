@@ -1,0 +1,41 @@
+# Production worker and virus scanner, deployed as a Coolify Docker Compose resource.
+# See DEPLOY.md. Local development uses docker-compose.yml instead.
+services:
+  clamav:
+    image: clamav/clamav-debian:stable
+    restart: unless-stopped
+    environment:
+      # Report files that exceed clamd's scan limits instead of passing them as clean.
+      CLAMD_CONF_AlertExceedsMax: "yes"
+    volumes:
+      # Keeps virus signatures between deployments, so they are not downloaded again.
+      - clamav-signatures:/var/lib/clamav
+    healthcheck:
+      test: ["CMD-SHELL", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      start_period: 300s
+      retries: 5
+
+  worker:
+    build:
+      context: ./worker
+    restart: unless-stopped
+    depends_on:
+      # Start only once clamd answers, so early uploads do not use up their retries.
+      clamav:
+        condition: service_healthy
+    environment:
+      WORKER_DATABASE_URL: ${WORKER_DATABASE_URL:?}
+      S3_ENDPOINT: ${S3_ENDPOINT:?}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_BUCKET: ${S3_BUCKET:?}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?}
+      CLAMD_HOST: ${CLAMD_HOST:-clamav}
+      CLAMD_PORT: "3310"
+      # Must match the web app's value.
+      UPLOAD_MAX_BYTES: ${UPLOAD_MAX_BYTES:-104857600}
+
+volumes:
+  clamav-signatures:

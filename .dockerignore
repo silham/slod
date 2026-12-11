@@ -1,0 +1,20 @@
+# Build context for the web image (Dockerfile). The worker image builds from worker/.
+# worker/tests/fixtures must stay: the build type-checks a unit test that imports it.
+.git
+.env*
+!.env.example
+node_modules
+.next
+src/generated
+next-env.d.ts
+*.tsbuildinfo
+coverage
+playwright
+playwright-report
+blob-report
+test-results
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+design.md
+.DS_Store

@@ -1,5 +1,5 @@
 # Local development services for SLOD.
-# Production uses Neon (Postgres), Cloudflare R2 (storage) and a hosted worker.
+# For production, see DEPLOY.md.
 name: slod-dev
 
 services:

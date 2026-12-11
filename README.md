@@ -15,7 +15,7 @@ SLOD is not an official Government of Sri Lanka service. Nothing in the code or 
 | M4 Validation and monitoring | Full validation suite, availability checks                                                                  | Done¹ |
 | M5 Public API and SEO        | `/api/v1`, OpenAPI, sitemap, robots                                                                         | Done  |
 
-¹ The worker runs locally under Docker Compose. A production host for it has not been chosen yet, so it is not deployed. Without it, validation runs and availability checks stay queued.
+¹ Needs the worker running. Without it, uploaded files, repository checks, validation runs and availability checks stay queued. Production deployment is described in [DEPLOY.md](DEPLOY.md).
 
 ## Stack
 
@@ -133,6 +133,10 @@ tests/{unit,integration,e2e}/
 Datasets and top-level categories can have a featured image, shown beside the dataset in lists. A list uses the dataset's image, else its category's, else one of the built-in images in `public/images/defaults/` (picked from the dataset id, so it does not change between visits). Contributors propose an image with a submission and it is reviewed with it; editors set one on a dataset's admin page; administrators set category images under Admin → Categories.
 
 The web app re-encodes every upload with `sharp` (so it needs a Node runtime) to an 800×450 WebP and stores only that, under `images/` in the same bucket; the original is never stored. Uploads are capped at 4 MB and need the `S3_*` settings, but no CORS rule or worker. Images are served by `/api/images/…`, which checks who may see them. Do not add a lifecycle rule that expires `images/`.
+
+## Deployment
+
+[DEPLOY.md](DEPLOY.md) describes how to run SLOD on Coolify: the web app ([Dockerfile](Dockerfile)), PostgreSQL, and the worker with ClamAV ([docker-compose.worker.yml](docker-compose.worker.yml)).
 
 ## Uploads in production (Cloudflare R2)
 
