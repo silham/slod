@@ -1,11 +1,13 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { DiscoveryQuery } from "@/server/modules/discovery/params";
 import { VERIFICATION_LEVELS } from "@/server/modules/discovery/params";
 import type { FilterOptions } from "@/server/modules/discovery/search";
 
 const fieldClass =
-  "mt-1 block h-9 w-full rounded-md border border-input bg-card px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40";
+  "mt-1 block h-9 w-full rounded-md border border-input bg-card px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40";
 
 function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
@@ -28,8 +30,8 @@ export function FilterForm({ action, query, options }: { action: string; query: 
 
   return (
     <form action={action} method="get" aria-labelledby="filters-heading" className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 id="filters-heading" className="font-semibold">
+      <div className="flex items-baseline justify-between border-b pb-2">
+        <h2 id="filters-heading" className="text-sm font-semibold">
           {t("filtersHeading")}
         </h2>
         <Link href="/datasets" className="text-sm text-primary hover:underline">
@@ -157,7 +159,7 @@ export function FilterForm({ action, query, options }: { action: string; query: 
       </div>
 
       <fieldset>
-        <legend className="text-sm font-medium">{t("filters.publicationDate")}</legend>
+        <legend className="mb-1 text-sm font-semibold">{t("filters.publicationDate")}</legend>
         <div className="grid grid-cols-2 gap-3">
           <Field id="f-pub-from" label={t("filters.publishedFrom")}>
             <input id="f-pub-from" name="publishedFrom" type="date" defaultValue={query.publishedFrom ?? ""} className={fieldClass} />
@@ -169,7 +171,7 @@ export function FilterForm({ action, query, options }: { action: string; query: 
       </fieldset>
 
       <fieldset>
-        <legend className="text-sm font-medium">{t("filters.updatedDate")}</legend>
+        <legend className="mb-1 text-sm font-semibold">{t("filters.updatedDate")}</legend>
         <div className="grid grid-cols-2 gap-3">
           <Field id="f-upd-from" label={t("filters.updatedFrom")}>
             <input id="f-upd-from" name="updatedFrom" type="date" defaultValue={query.updatedFrom ?? ""} className={fieldClass} />
@@ -180,7 +182,7 @@ export function FilterForm({ action, query, options }: { action: string; query: 
         </div>
       </fieldset>
 
-      <button type="submit" className="h-9 w-full rounded-md bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/90">
+      <button type="submit" className={cn(buttonVariants(), "w-full")}>
         {t("applyFilters")}
       </button>
     </form>

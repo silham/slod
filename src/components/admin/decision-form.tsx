@@ -48,7 +48,7 @@ export function DecisionForm(props: Props) {
       <input type="hidden" name="locale" value={props.locale} />
 
       {hasErrors ? (
-        <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
           {formError ? errorText(formError) : t("decisionForm.fixErrors")}
         </p>
       ) : null}
@@ -157,7 +157,7 @@ function SourceResolution({
   const sourceError = errors[`${base}.source`] ?? errors[`${base}.sourceId`];
 
   return (
-    <div className="space-y-3 rounded-lg border p-4">
+    <div className="space-y-3 rounded-md border p-4">
       <p className="text-sm font-medium">{t("reference", { n: need.index + 1, name: need.name ?? t("noName") })}</p>
       {need.publicationUrl ? (
         <p className="text-xs break-all text-muted-foreground">

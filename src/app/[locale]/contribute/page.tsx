@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ArrowRight, Building2, Link2, Upload } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { asLocale } from "@/i18n/routing";
 import { buttonVariants } from "@/components/ui/button";
@@ -11,11 +10,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/contribu
   return { title: t("title"), description: t("description"), alternates: { canonical: "/contribute" } };
 }
 
-const WAYS = [
-  { key: "repository", icon: Link2 },
-  { key: "upload", icon: Upload },
-  { key: "source", icon: Building2 },
-] as const;
+const WAYS = ["repository", "upload", "source"] as const;
 const NEEDS = ["title", "source", "license", "methodology", "dictionary"] as const;
 
 export default async function ContributePage({ params }: PageProps<"/[locale]/contribute">) {
@@ -31,15 +26,17 @@ export default async function ContributePage({ params }: PageProps<"/[locale]/co
         <p className="max-w-3xl pt-10 text-lg">{t("intro")}</p>
 
         <Section id="ways" title={t("waysHeading")}>
-          <ul className="grid gap-4 md:grid-cols-3">
-            {WAYS.map(({ key, icon: Icon }) => (
-              <li key={key} className="rounded-xl border bg-card p-5">
-                <Icon className="size-6 text-primary" aria-hidden="true" />
-                <h3 className="mt-3 font-semibold">{t(`ways.${key}.title`)}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">{t(`ways.${key}.body`)}</p>
+          <ol className="divide-y border-y">
+            {WAYS.map((key, i) => (
+              <li key={key} className="grid gap-x-6 gap-y-1 py-4 md:grid-cols-[2rem_16rem_1fr]">
+                <span className="meta pt-0.5" aria-hidden="true">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <h3 className="font-semibold">{t(`ways.${key}.title`)}</h3>
+                <p className="text-sm text-muted-foreground">{t(`ways.${key}.body`)}</p>
               </li>
             ))}
-          </ul>
+          </ol>
         </Section>
 
         <div className="grid gap-x-10 md:grid-cols-2">
@@ -72,14 +69,13 @@ export default async function ContributePage({ params }: PageProps<"/[locale]/co
           </Section>
         </div>
 
-        <section aria-labelledby="cta-heading" className="my-10 rounded-2xl border bg-card p-8 text-center">
-          <h2 id="cta-heading" className="text-xl font-semibold">
+        <section aria-labelledby="cta-heading" className="my-10 rounded-md border bg-card p-6 sm:p-8">
+          <h2 id="cta-heading" className="heading-serif text-2xl">
             {t("cta")}
           </h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">{t("comingSoon")}</p>
-          <Link href="/sign-up" className={`${buttonVariants({ size: "lg" })} mt-5`}>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{t("comingSoon")}</p>
+          <Link href="/sign-up" className={`${buttonVariants()} mt-5`}>
             {t("ctaSignedOut")}
-            <ArrowRight aria-hidden="true" />
           </Link>
         </section>
       </div>

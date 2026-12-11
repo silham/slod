@@ -61,7 +61,7 @@ async function Run({
         <Link href="/admin/quality" className="text-sm text-primary hover:underline">
           {t("back")}
         </Link>
-        <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{t("title")}</h1>
+        <h1 className="heading-serif mt-3 text-2xl sm:text-3xl">{t("title")}</h1>
         {run.dataset ? (
           <p className="mt-1 text-sm">
             {t("dataset")}:{" "}
@@ -91,7 +91,7 @@ async function Run({
       </ul>
 
       {error ? (
-        <p role="status" className="rounded-lg border border-warning/40 bg-warning-surface p-3 text-sm text-warning">
+        <p role="status" className="rounded-md border border-warning/40 bg-warning-surface p-3 text-sm text-warning">
           {hasCode(quality, `messages.${error}`) ? codeText(quality, `messages.${error}`, "messages.unknown") : t("error", { code: error })}
         </p>
       ) : null}

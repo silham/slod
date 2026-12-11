@@ -14,14 +14,14 @@ export async function ActionNotice({ locale, done, error }: { locale: Locale; do
   const errorsT = await getTranslations({ locale, namespace: "Submit.errors" });
   if (error) {
     return (
-      <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+      <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
         {codeText(errorsT, error, "generic")}
       </p>
     );
   }
   if (done && hasCode(t, done)) {
     return (
-      <p role="status" className="rounded-lg bg-primary/10 p-3 text-sm text-primary">
+      <p role="status" className="rounded-md bg-primary/10 p-3 text-sm text-primary">
         {t(done as never)}
       </p>
     );
@@ -32,7 +32,7 @@ export async function ActionNotice({ locale, done, error }: { locale: Locale; do
 export function PageHeading({ title, intro }: { title: string; intro?: string }) {
   return (
     <div>
-      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+      <h1 className="heading-serif text-3xl">{title}</h1>
       {intro ? <p className="mt-2 text-muted-foreground">{intro}</p> : null}
     </div>
   );
@@ -40,8 +40,8 @@ export function PageHeading({ title, intro }: { title: string; intro?: string })
 
 export function Panel({ title, children, id }: { title: string; children: React.ReactNode; id: string }) {
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-xl border bg-card p-5">
-      <h2 id={`${id}-heading`} className="text-lg font-semibold">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-md border bg-card p-5">
+      <h2 id={`${id}-heading`} className="heading-serif text-xl">
         {title}
       </h2>
       {children}
@@ -50,8 +50,8 @@ export function Panel({ title, children, id }: { title: string; children: React.
 }
 
 export const inputClass =
-  "mt-1 block w-full rounded-lg border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "mt-1 block w-full rounded-md border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export function Skeleton({ className = "h-64" }: { className?: string }) {
-  return <div className={`mt-8 animate-pulse rounded-xl bg-muted ${className}`} aria-hidden="true" />;
+  return <div className={`mt-8 animate-pulse rounded-md bg-muted ${className}`} aria-hidden="true" />;
 }

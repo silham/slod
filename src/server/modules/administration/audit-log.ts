@@ -7,7 +7,7 @@ import { isUuid } from "@/server/modules/contributions/service";
 /** Read-only audit log for administrators. Entries are never edited or deleted here. */
 
 export const AUDIT_PAGE_SIZE = 50;
-export const AUDIT_ENTITY_TYPES = ["submission", "dataset", "source", "publication", "user", "issue"] as const;
+export const AUDIT_ENTITY_TYPES = ["submission", "dataset", "category", "source", "publication", "user", "issue"] as const;
 
 export async function listAuditLog(actor: Actor, options: { entityType?: string; entityId?: string; action?: string; page?: number } = {}) {
   if (!actor || !can(actor, "audit.read")) return { items: [], total: 0, page: 1, pageCount: 0 };

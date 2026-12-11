@@ -338,6 +338,8 @@ model Category {
   children    Category[] @relation("CategoryTree")
   sortOrder   Int        @default(0) @map("sort_order")
   isActive    Boolean    @default(true) @map("is_active")
+  // Optimised WebP in object storage (images/<uuid>.webp).
+  imageKey    String?    @map("image_key")
   createdAt   DateTime   @default(now()) @map("created_at")
   updatedAt   DateTime   @updatedAt @map("updated_at")
 
@@ -372,6 +374,8 @@ model Dataset {
   useCases    String?  @map("use_cases")
   language    String   @default("en")
   keywords    String[] @default([])
+  // Featured image: optimised WebP in object storage (images/<uuid>.webp).
+  imageKey    String?  @map("image_key")
 
   publicationStatus DatasetPublicationStatus @default(PUBLISHED) @map("publication_status")
   verificationLevel VerificationLevel        @default(COMMUNITY_SUBMITTED) @map("verification_level")
@@ -665,6 +669,8 @@ model Submission {
   datasetId              String?           @map("dataset_id") @db.Uuid
   dataset                Dataset?          @relation(fields: [datasetId], references: [id], onDelete: SetNull)
   // Zod-validated proposal (dataset metadata, or a source/publication suggestion).
+  // Featured image proposed with this submission; moves to the dataset on approval.
+  imageKey String? @map("image_key")
   proposedMetadata       Json              @default("{}") @map("proposed_metadata")
   // Metadata the worker retrieved from the external repository.
   retrievedMetadata      Json?             @map("retrieved_metadata")

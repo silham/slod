@@ -62,6 +62,8 @@ export async function getAdminDataset(actor: Actor, id: string) {
       version: true,
       hostingProvider: true,
       repositoryUrl: true,
+      imageKey: true,
+      category: { select: { name: true, imageKey: true } },
       createdAt: true,
       updatedAt: true,
       featured: { select: { id: true, note: true, featuredFrom: true } },

@@ -41,7 +41,7 @@ export function RepositoryPanel({
   const reason = (code: string | null) => codeText(errorsT, code, "generic");
 
   return (
-    <section aria-labelledby="repository-heading" className="space-y-4 rounded-xl border bg-card p-5">
+    <section aria-labelledby="repository-heading" className="space-y-4 rounded-md border bg-card p-5">
       <h2 id="repository-heading" className="text-base font-semibold">
         {t("label")}
       </h2>
@@ -73,7 +73,7 @@ export function RepositoryPanel({
         {poll.stalled ? <StalledNotice onRetry={poll.retry} /> : null}
         {inspection.status === "SUCCEEDED" ? (
           <div className="space-y-2 text-sm">
-            <p role="status" className="rounded-lg bg-primary/10 p-3 text-primary">
+            <p role="status" className="rounded-md bg-primary/10 p-3 text-primary">
               {t("succeeded", { provider: providerLabel })}
             </p>
             {inspection.fileCount > 0 ? <p className="text-muted-foreground">{t("filesFound", { count: inspection.fileCount })}</p> : null}
@@ -87,7 +87,7 @@ export function RepositoryPanel({
           </div>
         ) : null}
         {inspection.status === "FAILED" ? (
-          <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+          <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
             {t("failed", { reason: reason(inspection.error) })}
           </p>
         ) : null}

@@ -86,7 +86,7 @@ export function SubmissionEditor({
         <DatasetFields values={values} errors={errors} options={options} licenseSuggestion={licenseSuggestion} />
       )}
 
-      <div className="sticky bottom-0 z-10 -mx-4 space-y-3 border-t bg-background/95 px-4 py-4 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
+      <div className="sticky bottom-0 z-10 -mx-4 space-y-3 border-t bg-card px-4 py-4 sm:mx-0 sm:rounded-md sm:border">
         <div aria-live="polite" className="space-y-2">
           {formError ? <FormMessage kind="error">{codeText(errorsT, formError, "generic")}</FormMessage> : null}
           {!formError && hasFieldErrors ? <FormMessage kind="error">{t("fixErrors")}</FormMessage> : null}

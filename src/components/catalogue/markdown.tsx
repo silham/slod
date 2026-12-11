@@ -39,8 +39,8 @@ const components: Components = {
 /** SLOD's own editorial pages: real document outline, followed links. */
 const editorialComponents: Components = {
   ...components,
-  h1: ({ children }) => <h2 className="mt-10 text-2xl font-semibold tracking-tight">{children}</h2>,
-  h2: ({ children }) => <h2 className="mt-10 text-xl font-semibold tracking-tight">{children}</h2>,
+  h1: ({ children }) => <h2 className="heading-serif mt-10 text-3xl">{children}</h2>,
+  h2: ({ children }) => <h2 className="heading-serif mt-10 text-2xl">{children}</h2>,
   h3: ({ children }) => <h3 className="mt-6 text-lg font-semibold">{children}</h3>,
   a: ({ href, children }) => {
     const external = typeof href === "string" && /^https?:\/\//.test(href);

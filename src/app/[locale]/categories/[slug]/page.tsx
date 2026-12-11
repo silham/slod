@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ArrowRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { asLocale } from "@/i18n/routing";
 import { buttonVariants } from "@/components/ui/button";
-import { DatasetGrid } from "@/components/catalogue/dataset-card";
+import { DatasetList } from "@/components/catalogue/dataset-card";
 import { EmptyState } from "@/components/catalogue/empty-state";
 import { PageHeader, Section } from "@/components/catalogue/section";
 import { getCategoryBySlug, getPrerenderDirectorySlugs, withPlaceholder } from "@/server/modules/catalogue/queries";
@@ -68,27 +67,26 @@ export default async function CategoryPage({ params }: PageProps<"/[locale]/cate
         </nav>
       </PageHeader>
       <div className="container-page">
-        <div className="flex flex-wrap items-center gap-4 pt-8">
-          <p className="text-sm text-muted-foreground">{tCommon("datasetsCount", { count: category.datasetCount })}</p>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-8">
+          <p className="meta text-sm">{tCommon("datasetsCount", { count: category.datasetCount })}</p>
           {category.datasetCount > 0 ? (
-            <Link href={{ pathname: "/datasets", query: browseQuery }} className={buttonVariants({ variant: "outline", size: "lg" })}>
+            <Link href={{ pathname: "/datasets", query: browseQuery }} className={buttonVariants({ variant: "outline" })}>
               {t("browseDatasets", { name: category.name })}
-              <ArrowRight aria-hidden="true" />
             </Link>
           ) : null}
         </div>
 
         {category.children.length > 0 ? (
           <Section id="subcategories" title={t("subcategories")}>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
               {category.children.map((child) => (
-                <li key={child.slug}>
+                <li key={child.slug} className="border-b">
                   <Link
                     href={`/categories/${child.slug}`}
-                    className="flex flex-col rounded-xl border bg-card p-4 hover:border-primary/40 hover:bg-accent/40"
+                    className="flex items-baseline justify-between gap-4 py-2.5 text-sm hover:text-primary hover:underline"
                   >
                     <span className="font-medium">{child.name}</span>
-                    <span className="mt-1 text-xs text-muted-foreground">{tCommon("datasetsCount", { count: child.datasetCount })}</span>
+                    <span className="meta shrink-0">{child.datasetCount}</span>
                   </Link>
                 </li>
               ))}
@@ -97,7 +95,7 @@ export default async function CategoryPage({ params }: PageProps<"/[locale]/cate
         ) : null}
 
         <Section id="datasets" title={t("datasetsHeading")}>
-          {category.recent.length > 0 ? <DatasetGrid datasets={category.recent} /> : <EmptyState>{t("empty")}</EmptyState>}
+          {category.recent.length > 0 ? <DatasetList datasets={category.recent} /> : <EmptyState>{t("empty")}</EmptyState>}
         </Section>
       </div>
     </>

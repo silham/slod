@@ -17,7 +17,7 @@ export default async function SignUpPage({ params }: PageProps<"/[locale]/sign-u
   return (
     <div className="container-page flex justify-center py-12">
       <div className="w-full max-w-sm">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("signUpTitle")}</h1>
+        <h1 className="heading-serif text-2xl">{t("signUpTitle")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("signUpDescription")}</p>
         <div className="mt-8">
           <SignUpForm providers={enabledProviders()} callbackURL={getPathname({ href: "/dashboard", locale })} />

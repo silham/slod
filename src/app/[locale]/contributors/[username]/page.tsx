@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { asLocale } from "@/i18n/routing";
-import { DatasetGrid } from "@/components/catalogue/dataset-card";
+import { DatasetList } from "@/components/catalogue/dataset-card";
 import { EmptyState } from "@/components/catalogue/empty-state";
 import { Section } from "@/components/catalogue/section";
 import { ContributorAvatar } from "@/components/catalogue/contributor-avatar";
@@ -63,7 +63,7 @@ export default async function ContributorPage({ params }: PageProps<"/[locale]/c
                 {t("title")}
               </Link>
             </nav>
-            <h1 className="text-3xl font-semibold tracking-tight">{profile.displayName}</h1>
+            <h1 className="heading-serif text-3xl sm:text-4xl">{profile.displayName}</h1>
             <p className="text-sm text-muted-foreground">@{profile.username}</p>
             {profile.organization || profile.affiliationText ? (
               <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
@@ -94,7 +94,7 @@ export default async function ContributorPage({ params }: PageProps<"/[locale]/c
       </div>
       <div className="container-page">
         <Section id="datasets" title={t("datasetsHeading")}>
-          {profile.datasets.length > 0 ? <DatasetGrid datasets={profile.datasets} /> : <EmptyState>{t("datasetsNone")}</EmptyState>}
+          {profile.datasets.length > 0 ? <DatasetList datasets={profile.datasets} /> : <EmptyState>{t("datasetsNone")}</EmptyState>}
         </Section>
         {profile.history.length > 0 ? (
           <Section id="history" title={t("historyHeading")}>

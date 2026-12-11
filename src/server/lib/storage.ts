@@ -119,3 +119,23 @@ export async function deleteObject(key: string): Promise<void> {
   const res = await c.client.fetch(objectUrl(c, key), { method: "DELETE" });
   if (!res.ok && res.status !== 404) throw new Error(`DELETE ${key} failed with ${res.status}`);
 }
+
+/** Server-side write, for bytes the app produced itself (re-encoded images). */
+export async function putObject(key: string, body: Uint8Array, contentType: string): Promise<void> {
+  const c = required();
+  const res = await c.client.fetch(objectUrl(c, key), {
+    method: "PUT",
+    headers: { "Content-Type": contentType, "Content-Length": String(body.byteLength) },
+    body: new Uint8Array(body),
+  });
+  if (!res.ok) throw new Error(`PUT ${key} failed with ${res.status}`);
+}
+
+/** Object bytes, or null when it does not exist. */
+export async function getObject(key: string): Promise<ArrayBuffer | null> {
+  const c = required();
+  const res = await c.client.fetch(objectUrl(c, key));
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GET ${key} failed with ${res.status}`);
+  return res.arrayBuffer();
+}

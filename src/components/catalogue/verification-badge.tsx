@@ -9,11 +9,19 @@ const ICONS = {
   DATA_VALIDATED: ShieldCheck,
 } as const;
 
+// Three visibly different treatments; the icon and label carry the meaning too,
+// so the level never depends on colour alone.
+const VARIANTS = {
+  COMMUNITY_SUBMITTED: "outline",
+  METADATA_REVIEWED: "default",
+  DATA_VALIDATED: "primary",
+} as const;
+
 export function VerificationBadge({ level }: { level: VerificationLevel }) {
   const t = useTranslations("Enums");
   const Icon = ICONS[level];
   return (
-    <Badge variant={level === "COMMUNITY_SUBMITTED" ? "muted" : "default"} title={t(`VerificationLevelDescription.${level}`)}>
+    <Badge variant={VARIANTS[level]} title={t(`VerificationLevelDescription.${level}`)}>
       <Icon className="size-3.5" aria-hidden="true" />
       {t(`VerificationLevel.${level}`)}
     </Badge>

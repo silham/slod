@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
-export type AdminNavKey = "overview" | "submissions" | "datasets" | "sources" | "users" | "issues" | "quality" | "audit";
+export type AdminNavKey = "overview" | "submissions" | "datasets" | "sources" | "categories" | "users" | "issues" | "quality" | "audit";
 
 export function AdminNavLinks({ items }: { items: { key: AdminNavKey; href: string }[] }) {
   const t = useTranslations("Admin.nav");

@@ -33,7 +33,7 @@ for (const user of E2E_USERS) {
   setup(`sign in as ${user.key}`, async ({ page }) => {
     setup.setTimeout(60_000);
     await signIn(page, user.email);
-    await expect(page.getByText(user.name)).toBeVisible();
+    await expect(page.getByText(`Welcome, ${user.name}.`)).toBeVisible();
     await page.context().storageState({ path: `playwright/.auth/${user.key}.json` });
   });
 }

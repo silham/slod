@@ -21,12 +21,12 @@ export default async function SubmitStartPage({ params, searchParams }: PageProp
   const t = await getTranslations({ locale, namespace: "Submit" });
   return (
     <div className="container-page max-w-4xl py-10">
-      <h1 className="text-3xl font-semibold tracking-tight">{t("startTitle")}</h1>
+      <h1 className="heading-serif text-3xl">{t("startTitle")}</h1>
       <p className="mt-3 max-w-2xl text-muted-foreground">{t("startIntro")}</p>
       <Link href="/contribute" className="mt-2 inline-block text-sm text-primary hover:underline">
         {t("guidelinesLink")}
       </Link>
-      <Suspense fallback={<div className="mt-8 h-64 animate-pulse rounded-xl bg-muted" aria-hidden="true" />}>
+      <Suspense fallback={<div className="mt-8 h-64 animate-pulse rounded-md bg-muted" aria-hidden="true" />}>
         <StartChoices locale={locale} searchParams={searchParams} />
       </Suspense>
     </div>
@@ -44,24 +44,26 @@ async function StartChoices({ locale, searchParams }: { locale: Locale; searchPa
   return (
     <div className="mt-8 space-y-6">
       {!actor.emailVerified ? (
-        <p role="note" className="rounded-lg bg-warning-surface p-4 text-sm text-warning">
+        <p role="note" className="rounded-md bg-warning-surface p-4 text-sm text-warning">
           {dashboardT("emailUnverified")}
         </p>
       ) : null}
       {errorText ? (
-        <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
           {errorText}
         </p>
       ) : null}
-      <ul className="grid gap-4 md:grid-cols-3">
+      <ul className="divide-y rounded-md border bg-card">
         {TYPES.map((type) => (
-          <li key={type} className="flex flex-col rounded-xl border bg-card p-5">
-            <h2 className="text-lg font-semibold">{t(`types.${type}.title`)}</h2>
-            <p className="mt-2 flex-1 text-sm text-muted-foreground">{t(`types.${type}.body`)}</p>
-            <form action={startSubmissionAction} className="mt-4">
+          <li key={type} className="grid items-center gap-x-6 gap-y-3 p-5 sm:grid-cols-[1fr_14rem]">
+            <div>
+              <h2 className="heading-serif text-lg">{t(`types.${type}.title`)}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{t(`types.${type}.body`)}</p>
+            </div>
+            <form action={startSubmissionAction}>
               <input type="hidden" name="type" value={type} />
               <input type="hidden" name="locale" value={locale} />
-              <button type="submit" className={`${buttonVariants({ size: "lg" })} w-full`} disabled={!actor.emailVerified}>
+              <button type="submit" className={`${buttonVariants({ variant: "outline" })} w-full`} disabled={!actor.emailVerified}>
                 {t(`types.${type}.cta`)}
               </button>
             </form>

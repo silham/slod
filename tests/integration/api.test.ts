@@ -57,7 +57,7 @@ const collected: Json[] = [];
 const responses: { template: string | null; status: number; body: Json }[] = [];
 
 const TAG = `it-api-${Date.now()}`;
-const ids = { privateSource: "", publicSource: "", privatePub: "", links: [] as string[] };
+const ids = { privateSource: "", publicSource: "", privatePub: "", links: [] as string[], submitter: "" };
 let published: { slug: string }[];
 let archivedSlug: string;
 let submissionSlugs: string[];
@@ -71,6 +71,12 @@ beforeAll(async () => {
   archivedSlug = archived.slug;
 
   // Submissions that never became datasets must not resolve, by id or by their proposed title.
+  // One of this file's own, so a freshly seeded database has something to check.
+  const submitter = await db.user.create({ data: { name: TAG, email: `${TAG}@example.test`, emailVerified: true } });
+  ids.submitter = submitter.id;
+  await db.submission.create({
+    data: { type: "DIRECT_UPLOAD", kind: "NEW", submitterId: submitter.id, proposedMetadata: { title: `${TAG} unpublished` } },
+  });
   const subs = await db.submission.findMany({ where: { datasetId: null }, select: { id: true, proposedMetadata: true }, take: 50 });
   submissionSlugs = subs.flatMap((s) => {
     const title = (s.proposedMetadata as { title?: unknown } | null)?.title;
@@ -151,6 +157,10 @@ afterAll(async () => {
   if (banned) {
     await db.user.update({ where: { id: banned.userId }, data: { banned: banned.wasBanned } });
     await db.contributorProfile.update({ where: { userId: banned.userId }, data: { isPublic: banned.wasPublic } });
+  }
+  if (ids.submitter) {
+    await db.submission.deleteMany({ where: { submitterId: ids.submitter } });
+    await db.user.delete({ where: { id: ids.submitter } });
   }
   await db.$disconnect();
 });

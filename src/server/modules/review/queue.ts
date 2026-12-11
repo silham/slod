@@ -99,6 +99,7 @@ export async function countOpenReviews(actor: Actor): Promise<number> {
 }
 
 const reviewSelect = {
+  imageKey: true,
   id: true,
   kind: true,
   type: true,

@@ -8,8 +8,11 @@ import {
   getPrerenderDatasetSlugs,
   getPrerenderDirectorySlugs,
   getPublishedDataset,
+  getHomeSources,
   getRecentDatasets,
+  getRelatedDatasets,
   getSourceBySlug,
+  getTopicTags,
   listCategories,
 } from "@/server/modules/catalogue/queries";
 import { getFilterOptions, searchDatasets } from "@/server/modules/discovery/search";
@@ -105,6 +108,38 @@ describe("published scope", () => {
     const lists = await Promise.all([getFeaturedDatasets(50), getRecentDatasets("published", 50), getRecentDatasets("updated", 50)]);
     for (const list of lists) expect(slugsOf(list)).not.toContain(archived.slug);
     expect(await getPrerenderDatasetSlugs(500)).not.toContain(archived.slug);
+  });
+
+  it("related datasets never include archived records or the dataset itself", async () => {
+    const sibling = await db.dataset.findFirst({
+      where: { publicationStatus: "PUBLISHED", category: { slug: archived.category } },
+      select: { id: true, slug: true },
+    });
+    if (sibling) {
+      const related = await getRelatedDatasets(sibling.id, archived.category, 50);
+      expect(slugsOf(related)).not.toContain(archived.slug);
+      expect(slugsOf(related)).not.toContain(sibling.slug);
+    }
+    // Even asked from the archived record's own category, it stays out.
+    expect(slugsOf(await getRelatedDatasets(archived.id, archived.category, 50))).not.toContain(archived.slug);
+  });
+
+  it("topic tags count published datasets only", async () => {
+    const topics = await getTopicTags(50);
+    for (const topic of topics) {
+      const published = await db.dataset.count({
+        where: { publicationStatus: "PUBLISHED", tags: { some: { tag: { slug: topic.slug } } } },
+      });
+      expect(topic.datasetCount, topic.slug).toBe(published);
+      expect(topic.datasetCount).toBeGreaterThan(0);
+    }
+  });
+
+  it("home source counts are published datasets only", async () => {
+    for (const s of await getHomeSources(50)) {
+      const published = await db.datasetSource.count({ where: { source: { slug: s.slug }, dataset: { publicationStatus: "PUBLISHED" } } });
+      expect(s._count.datasets, s.slug).toBe(published);
+    }
   });
 
   it("filter options are derived from published datasets only", async () => {

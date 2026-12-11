@@ -8,8 +8,8 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-heading: var(--font-sans);
+  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-heading: var(--font-source-serif), ui-serif, Georgia, serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -29,7 +29,10 @@
   --color-destructive: var(--destructive);
   --color-warning: var(--warning);
   --color-warning-surface: var(--warning-surface);
-  --color-brand-bright: var(--brand-bright);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-muted: var(--brand-muted);
+  --color-gold: var(--gold);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -45,92 +48,99 @@
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* design.md: 4–8px corners. Larger radii are capped at 8px. */
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.5rem;
+  --radius-3xl: 0.5rem;
+  --radius-4xl: 0.5rem;
 }
 
 /*
- * SLOD design tokens (spec §21). Light values are the spec palette:
- *   primary #166534 · secondary #22C55E · background #FAFCFA · surface #FFFFFF
- *   text #17231C · secondary text #647067
- * #22C55E fails text contrast on white, so it is used only for decorative
- * accents (indicators, focus glow), never for text.
+ * SLOD design tokens (design.md). Editorial and institutional: paper
+ * background, charcoal text, institutional green for actions and links, deep
+ * forest for identity surfaces (header mark, footer), soft sage for quiet
+ * surfaces. Gold is decorative only (thin rules); it is never used for text or
+ * focus because it fails contrast on paper.
  */
 :root {
-  --background: #fafcfa;
-  --foreground: #17231c;
+  --background: #f7f8f5;
+  --foreground: #202b25;
   --card: #ffffff;
-  --card-foreground: #17231c;
+  --card-foreground: #202b25;
   --popover: #ffffff;
-  --popover-foreground: #17231c;
-  --primary: #166534;
+  --popover-foreground: #202b25;
+  --primary: #28734b;
   --primary-foreground: #ffffff;
-  --secondary: #eef6f0;
-  --secondary-foreground: #14532d;
-  --muted: #f1f5f2;
-  --muted-foreground: #647067;
-  --accent: #e7f3ea;
-  --accent-foreground: #14532d;
-  --brand-bright: #22c55e;
+  --brand: #173d2c;
+  --brand-foreground: #f2f5f1;
+  --brand-muted: #b9cdbf;
+  --gold: #d5a84c;
+  --secondary: #e8efe8;
+  --secondary-foreground: #173d2c;
+  --muted: #eef2ed;
+  --muted-foreground: #56625b;
+  --accent: #e8efe8;
+  --accent-foreground: #173d2c;
   --destructive: #b42318;
-  --warning: #92400e;
-  --warning-surface: #fef3c7;
-  --border: #dde5df;
-  --input: #cfd9d2;
-  --ring: #22c55e;
-  --chart-1: #166534;
-  --chart-2: #22c55e;
+  --warning: #8a4b0b;
+  --warning-surface: #fbf1dc;
+  --border: #d5ddd6;
+  --input: #84918a;
+  --ring: #28734b;
+  --chart-1: #28734b;
+  --chart-2: #173d2c;
   --chart-3: #0e7490;
   --chart-4: #a16207;
-  --chart-5: #7c3aed;
-  --radius: 0.5rem;
+  --chart-5: #6d5bb5;
+  --radius: 0.375rem;
   --sidebar: #ffffff;
-  --sidebar-foreground: #17231c;
-  --sidebar-primary: #166534;
+  --sidebar-foreground: #202b25;
+  --sidebar-primary: #28734b;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eef6f0;
-  --sidebar-accent-foreground: #14532d;
-  --sidebar-border: #dde5df;
-  --sidebar-ring: #22c55e;
+  --sidebar-accent: #e8efe8;
+  --sidebar-accent-foreground: #173d2c;
+  --sidebar-border: #d5ddd6;
+  --sidebar-ring: #28734b;
 }
 
 .dark {
-  --background: #0d1510;
-  --foreground: #e4ede6;
-  --card: #141e17;
-  --card-foreground: #e4ede6;
-  --popover: #141e17;
-  --popover-foreground: #e4ede6;
-  --primary: #4ade80;
-  --primary-foreground: #0b2414;
-  --secondary: #1b2a20;
-  --secondary-foreground: #d3e7d8;
-  --muted: #18231b;
-  --muted-foreground: #9aab9f;
-  --accent: #1d3024;
-  --accent-foreground: #d3e7d8;
-  --brand-bright: #22c55e;
+  --background: #101a15;
+  --foreground: #e5ede7;
+  --card: #18251d;
+  --card-foreground: #e5ede7;
+  --popover: #18251d;
+  --popover-foreground: #e5ede7;
+  --primary: #4cbf7b;
+  --primary-foreground: #0b1f14;
+  --brand: #0b140f;
+  --brand-foreground: #e5ede7;
+  --brand-muted: #a3b5a9;
+  --gold: #c99a3e;
+  --secondary: #1f2f25;
+  --secondary-foreground: #d6e4da;
+  --muted: #1a281f;
+  --muted-foreground: #a0b1a6;
+  --accent: #1f2f25;
+  --accent-foreground: #d6e4da;
   --destructive: #f97066;
-  --warning: #fcd34d;
-  --warning-surface: #3a2c0b;
-  --border: #26352b;
-  --input: #2f4035;
-  --ring: #22c55e;
-  --chart-1: #4ade80;
-  --chart-2: #22c55e;
+  --warning: #f0c36a;
+  --warning-surface: #33270f;
+  --border: #2a3a30;
+  --input: #667a6d;
+  --ring: #4cbf7b;
+  --chart-1: #4cbf7b;
+  --chart-2: #a3d9b5;
   --chart-3: #22d3ee;
   --chart-4: #facc15;
   --chart-5: #a78bfa;
-  --sidebar: #141e17;
-  --sidebar-foreground: #e4ede6;
-  --sidebar-primary: #4ade80;
-  --sidebar-primary-foreground: #0b2414;
-  --sidebar-accent: #1b2a20;
-  --sidebar-accent-foreground: #d3e7d8;
-  --sidebar-border: #26352b;
-  --sidebar-ring: #22c55e;
+  --sidebar: #18251d;
+  --sidebar-foreground: #e5ede7;
+  --sidebar-primary: #4cbf7b;
+  --sidebar-primary-foreground: #0b1f14;
+  --sidebar-accent: #1f2f25;
+  --sidebar-accent-foreground: #d6e4da;
+  --sidebar-border: #2a3a30;
+  --sidebar-ring: #4cbf7b;
 }
 
 @layer base {
@@ -160,6 +170,20 @@
 @layer utilities {
   .container-page {
     @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+  }
+  /* Serif display heading for page and section titles (not small UI headings). */
+  .heading-serif {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  /* Technical values: dates, counts, formats, identifiers. */
+  .meta {
+    @apply font-mono text-xs text-muted-foreground tabular-nums;
+  }
+  /* Thin decorative gold rule (never carries meaning on its own). */
+  .rule-gold {
+    border-top: 3px solid var(--gold);
   }
   .prose-slod p + p {
     @apply mt-3;

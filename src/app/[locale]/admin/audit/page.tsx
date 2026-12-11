@@ -61,7 +61,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pa
 
   return (
     <div className="mt-6 space-y-6">
-      <form method="get" className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4">
+      <form method="get" className="flex flex-wrap items-end gap-3 rounded-md border bg-card p-4">
         <label className="text-sm">
           <span className="block font-medium">{t("auditLog.entity")}</span>
           <select name="entityType" defaultValue={entityType} className={`${inputClass} h-9`}>
@@ -91,7 +91,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pa
       {log.items.length === 0 ? (
         <EmptyState>{t("common.empty")}</EmptyState>
       ) : (
-        <ScrollRegion label={t("auditLog.title")} className="rounded-xl border bg-card">
+        <ScrollRegion label={t("auditLog.title")} className="rounded-md border bg-card">
           <table className="w-full text-left text-sm">
             <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
               <tr>

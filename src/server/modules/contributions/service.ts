@@ -1,4 +1,5 @@
 import "server-only";
+import { discardImage } from "@/server/modules/images/cleanup";
 import { randomBytes } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import type { HostingProvider, SubmissionStatus, SubmissionType } from "@/generated/prisma/enums";
@@ -52,6 +53,7 @@ const submissionView = {
   type: true,
   status: true,
   datasetId: true,
+  imageKey: true,
   proposedMetadata: true,
   retrievedMetadata: true,
   repositoryUrl: true,
@@ -64,7 +66,7 @@ const submissionView = {
   decidedAt: true,
   createdAt: true,
   updatedAt: true,
-  dataset: { select: { slug: true, title: true } },
+  dataset: { select: { id: true, slug: true, title: true, imageKey: true, category: { select: { imageKey: true } } } },
   files: {
     orderBy: { createdAt: "asc" },
     select: {
@@ -104,6 +106,20 @@ export async function listOwnSubmissions(actor: Actor) {
       dataset: { select: { slug: true, title: true } },
     },
   });
+}
+
+export type WorkspaceCounts = { published: number; inReview: number; needsChanges: number; drafts: number };
+
+/** Counts for the contributor workspace summary. Scoped to the actor's own records. */
+export async function getOwnWorkspaceCounts(actor: Actor): Promise<WorkspaceCounts> {
+  const empty = { published: 0, inReview: 0, needsChanges: 0, drafts: 0 };
+  if (!actor || !can(actor, "submission.read_own", { ownerId: actor.userId })) return empty;
+  const [groups, published] = await Promise.all([
+    db.submission.groupBy({ by: ["status"], where: { submitterId: actor.userId }, _count: { _all: true } }),
+    db.dataset.count({ where: { ...publishedDatasetWhere, contributor: { userId: actor.userId } } }),
+  ]);
+  const n = (...statuses: string[]) => groups.filter((g) => statuses.includes(g.status)).reduce((sum, g) => sum + g._count._all, 0);
+  return { published, inReview: n("SUBMITTED", "UNDER_REVIEW"), needsChanges: n("NEEDS_CHANGES"), drafts: n("DRAFT") };
 }
 
 /** Audit actions shown to the submitter, mapped to Dashboard.submission.events keys. */
@@ -355,10 +371,12 @@ export async function deleteDraft(actor: Actor, id: string): Promise<Result> {
   const s = await editableOwn(actor, id);
   if (!s || !actor) return fail("notFound");
   if (!isDeletable(s.status, s.submittedAt)) return fail("notDeletable");
+  const { imageKey } = await db.submission.findUniqueOrThrow({ where: { id: s.id }, select: { imageKey: true } });
   await db.$transaction(async (tx) => {
     await tx.submission.delete({ where: { id: s.id } });
     await recordAudit(tx, { actorId: actor.userId, action: "submission.delete_draft", entityType: "submission", entityId: s.id });
   });
+  await discardImage(imageKey);
   return { ok: true };
 }
 

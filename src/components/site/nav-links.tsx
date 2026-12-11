@@ -12,17 +12,27 @@ function isActive(pathname: string, href: string) {
 export function NavLinks({ items, vertical = false }: { items: Item[]; vertical?: boolean }) {
   const pathname = usePathname();
   return (
-    <ul className={cn("flex gap-1", vertical ? "flex-col" : "items-center")}>
+    <ul className={cn("flex", vertical ? "flex-col gap-0.5" : "h-full items-stretch gap-6")}>
       {items.map((item) => {
         const active = isActive(pathname, item.href);
         return (
-          <li key={item.href}>
+          <li key={item.href} className={vertical ? undefined : "flex"}>
             <Link
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "block rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                active ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                "text-sm font-medium transition-colors",
+                vertical
+                  ? cn(
+                      "block rounded-sm border-l-2 px-3 py-2",
+                      active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+                    )
+                  : cn(
+                      "-mb-px flex items-center border-b-2 pt-0.5",
+                      active
+                        ? "border-primary text-foreground"
+                        : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
+                    ),
               )}
             >
               {item.label}

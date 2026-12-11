@@ -6,6 +6,7 @@ import { db, type Tx } from "@/server/db";
 import { recordAudit } from "@/server/lib/audit";
 import { datasetSubmitSchema, fieldErrors, type FieldErrors } from "@/server/modules/contributions/schemas";
 import { fail, isUuid, type Result } from "@/server/modules/contributions/service";
+import { discardImage } from "@/server/modules/images/cleanup";
 import { ApprovalError, approveDatasetUpdate, approveNewDataset, approveSuggestion } from "./approve";
 import { checklistFor } from "./checklist";
 import { decisionSchema, type DecisionInput } from "./schemas";
@@ -100,6 +101,7 @@ export async function decide(actor: Actor, id: string, raw: unknown): Promise<De
       inspectedUrl: true,
       suggestedSourceId: true,
       suggestedPublicationId: true,
+      imageKey: true,
       files: {
         orderBy: { createdAt: "asc" },
         select: {
@@ -157,6 +159,8 @@ export async function decide(actor: Actor, id: string, raw: unknown): Promise<De
 
   const status = NEXT_STATUS[input.decision];
   const final = input.decision !== "COMMENT";
+  // Images left without an owner by this decision, removed once it has committed.
+  const unused: (string | null)[] = [];
   try {
     const datasetSlug = await db.$transaction(async (tx) => {
       await moveStatus(tx, actor.userId, s.id, s.status, {
@@ -194,7 +198,7 @@ export async function decide(actor: Actor, id: string, raw: unknown): Promise<De
               files: s.files.filter((f) => f.status === "ACCEPTED"),
             },
           };
-          const result =
+          const result: { datasetId: string; slug: string; replacedImageKey?: string | null } =
             s.kind === "NEW"
               ? await approveNewDataset({ ...ctx, level: input.verificationLevel! })
               : await approveDatasetUpdate({
@@ -205,6 +209,9 @@ export async function decide(actor: Actor, id: string, raw: unknown): Promise<De
                 });
           slug = result.slug;
           datasetId = result.datasetId;
+          unused.push(result.replacedImageKey ?? null);
+          // The dataset owns the image now.
+          if (s.imageKey) await tx.submission.update({ where: { id: s.id }, data: { imageKey: null } });
         }
       } else if (input.decision === "REJECT" && isSuggestion) {
         // The private records stay for the source-review history, out of every public list.
@@ -219,6 +226,11 @@ export async function decide(actor: Actor, id: string, raw: unknown): Promise<De
         }
       }
 
+      if (input.decision === "REJECT" && s.imageKey) {
+        await tx.submission.update({ where: { id: s.id }, data: { imageKey: null } });
+        unused.push(s.imageKey);
+      }
+
       if (datasetId && s.kind === "NEW") await tx.submission.update({ where: { id: s.id }, data: { datasetId } });
       await recordAudit(tx, {
         actorId: actor.userId,
@@ -231,6 +243,7 @@ export async function decide(actor: Actor, id: string, raw: unknown): Promise<De
       });
       return slug;
     });
+    await Promise.all(unused.map(discardImage));
     return { ok: true, status, ...(datasetSlug ? { datasetSlug } : {}) };
   } catch (error) {
     if (error instanceof ApprovalError) return { ok: false, errors: error.errors };

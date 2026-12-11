@@ -128,6 +128,12 @@ tests/{unit,integration,e2e}/
 - A `notFound()` at request time is sent with status 200 and `noindex`. To return real 404s for unknown or archived records, `proxy.ts` checks existence first and rewrites to `/[locale]/missing`, whose prerendered output is a 404. Record pages and `/datasets` set `instant = false` and render before streaming, so discovery works without JavaScript.
 - The 404 page body is rendered client-side. The status code and `noindex` are correct, but visitors without JavaScript see an empty page.
 
+## Featured images
+
+Datasets and top-level categories can have a featured image, shown beside the dataset in lists. A list uses the dataset's image, else its category's, else one of the built-in images in `public/images/defaults/` (picked from the dataset id, so it does not change between visits). Contributors propose an image with a submission and it is reviewed with it; editors set one on a dataset's admin page; administrators set category images under Admin → Categories.
+
+The web app re-encodes every upload with `sharp` (so it needs a Node runtime) to an 800×450 WebP and stores only that, under `images/` in the same bucket; the original is never stored. Uploads are capped at 4 MB and need the `S3_*` settings, but no CORS rule or worker. Images are served by `/api/images/…`, which checks who may see them. Do not add a lifecycle rule that expires `images/`.
+
 ## Uploads in production (Cloudflare R2)
 
 Create a private bucket and an API token limited to it. Set `S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com`, `S3_REGION=auto`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` for both the web app and the worker. Browsers upload directly to R2, so the bucket needs this CORS rule (R2 dashboard → bucket → Settings → CORS policy), with your site's origin:

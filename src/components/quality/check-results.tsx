@@ -97,7 +97,7 @@ export async function CheckResults({
   return (
     <div className="space-y-4">
       {ordered.map(([key, group]) => (
-        <section key={key || "dataset"} aria-label={`${label}: ${group.title}`} className="rounded-xl border">
+        <section key={key || "dataset"} aria-label={`${label}: ${group.title}`} className="rounded-md border">
           <h3 className="border-b px-4 py-2 text-sm font-semibold break-words">{group.title}</h3>
           <ul className="divide-y">
             {group.rows.map((r) => {

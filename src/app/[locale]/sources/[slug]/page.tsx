@@ -4,7 +4,7 @@ import { getFormatter, getTranslations, setRequestLocale } from "next-intl/serve
 import { ExternalLink } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { asLocale } from "@/i18n/routing";
-import { DatasetGrid } from "@/components/catalogue/dataset-card";
+import { DatasetList } from "@/components/catalogue/dataset-card";
 import { EmptyState } from "@/components/catalogue/empty-state";
 import { PageHeader, Section } from "@/components/catalogue/section";
 import { formatTemporal } from "@/lib/format";
@@ -65,7 +65,7 @@ export default async function SourcePage({ params }: PageProps<"/[locale]/source
             {source.publications.length === 0 ? (
               <EmptyState>{t("publicationsNone")}</EmptyState>
             ) : (
-              <ul className="divide-y rounded-xl border">
+              <ul className="divide-y rounded-md border">
                 {source.publications.map((p) => {
                   const coverage = formatTemporal(p.temporalStart, p.temporalEnd, locale);
                   return (
@@ -104,12 +104,12 @@ export default async function SourcePage({ params }: PageProps<"/[locale]/source
             )}
           </Section>
           <Section id="datasets" title={t("datasetsHeading")}>
-            {source.datasets.length > 0 ? <DatasetGrid datasets={source.datasets} /> : <EmptyState>{t("datasetsNone")}</EmptyState>}
+            {source.datasets.length > 0 ? <DatasetList datasets={source.datasets} /> : <EmptyState>{t("datasetsNone")}</EmptyState>}
           </Section>
         </div>
 
         <aside className="space-y-4">
-          <section aria-labelledby="about-source" className="rounded-xl border bg-card p-4 text-sm">
+          <section aria-labelledby="about-source" className="rounded-md border bg-card p-4 text-sm">
             <h2 id="about-source" className="sr-only">
               {t("contact")}
             </h2>
@@ -154,7 +154,11 @@ export default async function SourcePage({ params }: PageProps<"/[locale]/source
                   <dt className="text-muted-foreground">{t("subjects")}</dt>
                   <dd className="mt-1 flex flex-wrap gap-1">
                     {source.categories.map((c) => (
-                      <Link key={c.slug} href={`/categories/${c.slug}`} className="rounded-full border px-2 py-0.5 text-xs hover:bg-muted">
+                      <Link
+                        key={c.slug}
+                        href={`/categories/${c.slug}`}
+                        className="rounded-sm border px-1.5 py-0.5 text-xs hover:border-primary hover:text-primary"
+                      >
                         {c.name}
                       </Link>
                     ))}

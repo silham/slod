@@ -23,7 +23,7 @@ export function SearchForm({
   hiddenParams?: Record<string, string | undefined>;
 }) {
   return (
-    <form action={action} method="get" role="search" className="flex w-full gap-2">
+    <form action={action} method="get" role="search" className="flex w-full">
       {Object.entries(hiddenParams).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
       <label htmlFor={`search-${size}`} className="sr-only">
         {label}
@@ -45,7 +45,7 @@ export function SearchForm({
           maxLength={200}
           autoComplete="off"
           className={cn(
-            "w-full rounded-lg border border-input bg-card pr-3 shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40",
+            "w-full rounded-l-md border border-r-0 border-input bg-card pr-3 outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40",
             size === "lg" ? "h-12 pl-11 text-base" : "h-10 pl-9 text-sm",
           )}
         />
@@ -53,7 +53,7 @@ export function SearchForm({
       <button
         type="submit"
         className={cn(
-          "rounded-lg bg-primary font-medium text-primary-foreground hover:bg-primary/90",
+          "rounded-r-md border border-primary bg-primary font-medium text-primary-foreground hover:border-brand hover:bg-brand dark:hover:bg-primary/85",
           size === "lg" ? "h-12 px-6" : "h-10 px-4 text-sm",
         )}
       >

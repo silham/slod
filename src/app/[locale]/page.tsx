@@ -1,19 +1,17 @@
 import type { Metadata } from "next";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
-import { ArrowRight, Building2, Compass, FileSearch, Link2 } from "lucide-react";
 import { Link, getPathname } from "@/i18n/navigation";
 import { asLocale } from "@/i18n/routing";
-import { buttonVariants } from "@/components/ui/button";
-import { DatasetGrid } from "@/components/catalogue/dataset-card";
+import { DatasetList } from "@/components/catalogue/dataset-card";
 import { EmptyState } from "@/components/catalogue/empty-state";
 import { Section } from "@/components/catalogue/section";
 import { SearchForm } from "@/components/catalogue/search-form";
 import {
   getCatalogueStats,
-  getContributorHighlights,
   getFeaturedDatasets,
-  getFeaturedSources,
+  getHomeSources,
   getRecentDatasets,
+  getTopicTags,
   listCategories,
 } from "@/server/modules/catalogue/queries";
 
@@ -27,33 +25,32 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const tEnums = await getTranslations({ locale, namespace: "Enums" });
   const format = await getFormatter({ locale });
 
-  const [stats, categories, featured, recent, updated, sources, contributors] = await Promise.all([
+  const [stats, topics, recent, categories, sources, featured] = await Promise.all([
     getCatalogueStats(),
-    listCategories(),
-    getFeaturedDatasets(3),
+    getTopicTags(8),
     getRecentDatasets("published", 6),
-    getRecentDatasets("updated", 3),
-    getFeaturedSources(6),
-    getContributorHighlights(4),
+    listCategories(),
+    getHomeSources(8),
+    getFeaturedDatasets(3),
   ]);
 
   const datasetsPath = getPathname({ href: "/datasets", locale });
-  const statItems = [
+  const summary = [
     { key: "datasets", value: stats.datasets, href: "/datasets" },
-    { key: "contributors", value: stats.contributors, href: "/contributors" },
     { key: "sources", value: stats.sources, href: "/sources" },
     { key: "categories", value: stats.categories, href: "/categories" },
+    { key: "contributors", value: stats.contributors, href: "/contributors" },
   ] as const;
 
   return (
     <>
-      {/* Hero */}
-      <section className="border-b bg-gradient-to-b from-accent/60 to-background">
-        <div className="container-page py-16 sm:py-24">
+      {/* 1. Introduction and search */}
+      <section className="border-b bg-card">
+        <div className="container-page py-10 sm:py-14">
           <div className="max-w-3xl">
-            <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">{t("heroTitle")}</h1>
-            <p className="mt-4 text-lg text-muted-foreground">{t("heroDescription")}</p>
-            <div className="mt-8">
+            <h1 className="heading-serif text-4xl sm:text-5xl">{t("heroTitle")}</h1>
+            <p className="mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">{t("heroDescription")}</p>
+            <div className="mt-7">
               <SearchForm
                 action={datasetsPath}
                 label={t("searchLabel")}
@@ -62,85 +59,71 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                 size="lg"
               />
             </div>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/datasets" className={buttonVariants({ size: "lg" })}>
-                {t("exploreDatasets")}
-                <ArrowRight data-icon="inline-end" aria-hidden="true" />
-              </Link>
-              <Link href="/contribute" className={buttonVariants({ variant: "outline", size: "lg" })}>
-                {t("contributeDataset")}
-              </Link>
-            </div>
+            {topics.length > 0 ? (
+              <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-2 text-sm">
+                <h2 className="text-muted-foreground">{t("topicsLabel")}:</h2>
+                <ul className="flex flex-wrap gap-x-3 gap-y-1">
+                  {topics.map((topic) => (
+                    <li key={topic.slug}>
+                      <Link
+                        href={{ pathname: "/datasets", query: { q: topic.name } }}
+                        className="text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary"
+                      >
+                        {topic.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
+          <section aria-label={t("summaryLabel")} className="mt-8 border-t pt-4">
+            <ul className="flex flex-wrap gap-x-6 gap-y-1 font-mono text-sm text-muted-foreground tabular-nums">
+              {summary.map((s) => (
+                <li key={s.key}>
+                  <Link href={s.href} className="hover:text-foreground hover:underline">
+                    {t(`summary.${s.key}`, { count: s.value })}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
       </section>
 
       <div className="container-page">
-        {/* Live statistics — real counts only */}
-        <section aria-labelledby="stats-heading" className="py-10">
-          <h2 id="stats-heading" className="sr-only">
-            {t("statsHeading")}
-          </h2>
-          <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            {statItems.map((s) => (
-              <div key={s.key} className="rounded-xl border bg-card p-5">
-                <dt className="text-sm text-muted-foreground">
-                  <Link href={s.href} className="hover:underline">
-                    {t(`stats.${s.key}`)}
-                  </Link>
-                </dt>
-                <dd className="mt-1 text-3xl font-semibold tabular-nums">{format.number(s.value)}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        {/* 2. Recently added */}
+        <Section id="recent" title={t("recentHeading")} action={{ href: "/datasets", label: tCommon("viewAll") }}>
+          {recent.length > 0 ? (
+            <DatasetList datasets={recent} />
+          ) : (
+            <EmptyState>
+              <p>{t("emptyDatasets")}</p>
+              <Link href="/contribute" className="mt-2 inline-block font-medium text-primary hover:underline">
+                {t("contributeLink")}
+              </Link>
+            </EmptyState>
+          )}
+        </Section>
 
-        {/* Categories */}
+        {/* 3. Categories: compact directory */}
         <Section id="categories" title={t("categoriesHeading")} action={{ href: "/categories", label: tCommon("viewAll") }}>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <ul className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
             {categories.map((c) => (
-              <li key={c.slug}>
+              <li key={c.slug} className="border-b">
                 <Link
                   href={`/categories/${c.slug}`}
-                  className="flex h-full flex-col rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-accent/40"
+                  className="flex items-baseline justify-between gap-4 py-2.5 text-sm hover:text-primary hover:underline"
                 >
                   <span className="font-medium">{c.name}</span>
-                  <span className="mt-1 text-xs text-muted-foreground">{tCommon("datasetsCount", { count: c.datasetCount })}</span>
+                  <span className="meta shrink-0">{format.number(c.datasetCount)}</span>
                 </Link>
               </li>
             ))}
           </ul>
         </Section>
 
-        {/* Featured */}
-        {featured.length > 0 ? (
-          <Section id="featured" title={t("featuredHeading")}>
-            <DatasetGrid datasets={featured} />
-          </Section>
-        ) : null}
-
-        {/* Recently published */}
-        <Section id="recent" title={t("recentHeading")} action={{ href: "/datasets", label: tCommon("viewAll") }}>
-          {recent.length > 0 ? (
-            <DatasetGrid datasets={recent} />
-          ) : (
-            <EmptyState>
-              <p>{t("emptyDatasets")}</p>
-              <Link href="/contribute" className="mt-3 inline-block font-medium text-primary hover:underline">
-                {t("contributeDataset")}
-              </Link>
-            </EmptyState>
-          )}
-        </Section>
-
-        {/* Recently updated */}
-        {updated.length > 0 ? (
-          <Section id="updated" title={t("updatedHeading")} action={{ href: "/datasets?sort=updated", label: tCommon("viewAll") }}>
-            <DatasetGrid datasets={updated} />
-          </Section>
-        ) : null}
-
-        {/* Featured sources */}
+        {/* 4. Sources and institutions */}
         <Section
           id="sources"
           title={t("sourcesHeading")}
@@ -148,108 +131,68 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
           action={{ href: "/sources", label: tCommon("viewAll") }}
         >
           {sources.length > 0 ? (
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {sources.map((s) => (
-                <li key={s.slug}>
-                  <Link
-                    href={`/sources/${s.slug}`}
-                    className="flex h-full items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
-                  >
-                    <Building2 className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-                    <span>
-                      <span className="block font-medium">
-                        {s.name}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground">
+                    <th scope="col" className="py-2 pr-4 font-medium">
+                      {t("sourcesTable.name")}
+                    </th>
+                    <th scope="col" className="hidden py-2 pr-4 font-medium sm:table-cell">
+                      {t("sourcesTable.type")}
+                    </th>
+                    <th scope="col" className="py-2 text-right font-medium">
+                      {t("sourcesTable.datasets")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {sources.map((s) => (
+                    <tr key={s.slug}>
+                      <td className="py-2.5 pr-4">
+                        <Link href={`/sources/${s.slug}`} className="font-medium hover:text-primary hover:underline">
+                          {s.name}
+                        </Link>
                         {s.acronym ? <span className="text-muted-foreground"> ({s.acronym})</span> : null}
-                      </span>
-                      <span className="mt-1 block text-xs text-muted-foreground">
-                        {tEnums(`InstitutionType.${s.institutionType}`)} · {tCommon("datasetsCount", { count: s._count.datasets })}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+                      </td>
+                      <td className="hidden py-2.5 pr-4 text-muted-foreground sm:table-cell">
+                        {tEnums(`InstitutionType.${s.institutionType}`)}
+                      </td>
+                      <td className="meta py-2.5 text-right">{format.number(s._count.datasets)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
             <EmptyState>{t("emptySources")}</EmptyState>
           )}
         </Section>
 
-        {/* How SLOD works */}
-        <Section id="how" title={t("howHeading")}>
-          <ol className="grid gap-4 md:grid-cols-3">
-            {(
-              [
-                ["discover", Compass],
-                ["understand", FileSearch],
-                ["access", Link2],
-              ] as const
-            ).map(([key, Icon], i) => (
-              <li key={key} className="rounded-xl border bg-card p-6">
-                <Icon className="size-6 text-primary" aria-hidden="true" />
-                <h3 className="mt-3 font-semibold">
-                  <span className="sr-only">{i + 1}. </span>
-                  {t(`howSteps.${key}.title`)}
-                </h3>
-                <p className="mt-2 text-sm text-muted-foreground">{t(`howSteps.${key}.body`)}</p>
-              </li>
-            ))}
-          </ol>
-        </Section>
-
-        {/* How to contribute + contributor highlights */}
-        <div className="grid gap-x-10 lg:grid-cols-2">
-          <Section id="contribute" title={t("contributeHeading")} action={{ href: "/contribute", label: tCommon("learnMore") }}>
-            <ol className="space-y-3">
-              {(["account", "submit", "document", "review"] as const).map((key, i) => (
-                <li key={key} className="flex gap-3">
-                  <span
-                    className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
-                    aria-hidden="true"
-                  >
-                    {i + 1}
-                  </span>
-                  <span className="pt-0.5 text-sm">{t(`contributeSteps.${key}`)}</span>
-                </li>
-              ))}
-            </ol>
+        {/* 5. Featured */}
+        {featured.length > 0 ? (
+          <Section id="featured" title={t("featuredHeading")}>
+            <div className="rule-gold">
+              <DatasetList datasets={featured} />
+            </div>
           </Section>
+        ) : null}
 
-          <Section id="contributors" title={t("contributorsHeading")} action={{ href: "/contributors", label: tCommon("viewAll") }}>
-            {contributors.length > 0 ? (
-              <ul className="space-y-3">
-                {contributors.map((c) => (
-                  <li key={c.username}>
-                    <Link
-                      href={`/contributors/${c.username}`}
-                      className="flex items-center gap-3 rounded-xl border bg-card p-3 hover:border-primary/40"
-                    >
-                      <span
-                        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent font-semibold text-accent-foreground"
-                        aria-hidden="true"
-                      >
-                        {c.displayName.slice(0, 1)}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block font-medium">{c.displayName}</span>
-                        <span className="block text-xs text-muted-foreground">{tCommon("datasetsCount", { count: c.datasetCount })}</span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyState>{t("emptyContributors")}</EmptyState>
-            )}
-          </Section>
-        </div>
-
-        {/* About */}
-        <Section id="about" title={t("aboutHeading")} action={{ href: "/about", label: tCommon("learnMore") }}>
-          <div className="rounded-xl border bg-card p-6">
-            <p className="max-w-3xl text-muted-foreground">{t("aboutBody")}</p>
-            <p className="mt-4 max-w-3xl text-sm font-medium">{tCommon("independenceNotice")}</p>
-          </div>
-        </Section>
+        {/* 6. Contribution */}
+        <section aria-labelledby="contribute-heading" className="my-10 rounded-md border bg-card p-6 sm:p-8">
+          <h2 id="contribute-heading" className="heading-serif text-2xl">
+            {t("contributeHeading")}
+          </h2>
+          <p className="mt-2 max-w-3xl text-muted-foreground">{t("contributeBody")}</p>
+          <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
+            <Link href="/contribute" className="text-primary hover:underline">
+              {t("contributeLink")}
+            </Link>
+            <Link href="/policies/review" className="text-primary hover:underline">
+              {t("reviewPolicyLink")}
+            </Link>
+          </p>
+        </section>
       </div>
     </>
   );

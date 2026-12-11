@@ -21,7 +21,7 @@ export function Field({
         id={id}
         name={id}
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className="mt-1 block h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="mt-1 block h-10 w-full rounded-md border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         {...input}
       />
       {hint ? (
@@ -35,11 +35,11 @@ export function Field({
 
 export function FormMessage({ kind, children }: { kind: "error" | "success"; children: React.ReactNode }) {
   return kind === "error" ? (
-    <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+    <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
       {children}
     </p>
   ) : (
-    <p role="status" className="rounded-lg bg-primary/10 p-3 text-sm text-primary">
+    <p role="status" className="rounded-md bg-primary/10 p-3 text-sm text-primary">
       {children}
     </p>
   );

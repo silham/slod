@@ -8,6 +8,7 @@ const SECTIONS: { key: AdminNavKey; href: string; action: Action }[] = [
   { key: "submissions", href: "/admin/submissions", action: "submission.review" },
   { key: "datasets", href: "/admin/datasets", action: "dataset.edit" },
   { key: "sources", href: "/admin/sources", action: "source.manage" },
+  { key: "categories", href: "/admin/categories", action: "category.manage" },
   { key: "users", href: "/admin/users", action: "user.manage" },
   { key: "issues", href: "/admin/issues", action: "issue.manage" },
   { key: "quality", href: "/admin/quality", action: "validation.read" },

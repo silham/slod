@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { IMAGE_HEIGHT, IMAGE_WIDTH, storedImageSrc } from "@/lib/images";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -30,7 +32,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps<"/[
   const locale = asLocale(raw);
   setRequestLocale(locale);
   return (
-    <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-muted" aria-hidden="true" />}>
+    <Suspense fallback={<div className="h-96 animate-pulse rounded-md bg-muted" aria-hidden="true" />}>
       <Review locale={locale} id={id} searchParams={searchParams} />
     </Suspense>
   );
@@ -39,7 +41,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps<"/[
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={`${id}-heading`} className="space-y-3">
-      <h2 id={`${id}-heading`} className="text-lg font-semibold">
+      <h2 id={`${id}-heading`} className="heading-serif text-xl">
         {title}
       </h2>
       {children}
@@ -95,7 +97,7 @@ async function Review({
               {enums(`SubmissionType.${s.type}`)}
               {s.kind === "UPDATE" ? ` · ${enums("SubmissionKind.UPDATE")}` : ""}
             </p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight break-words sm:text-3xl">{title}</h1>
+            <h1 className="heading-serif mt-1 text-2xl break-words sm:text-3xl">{title}</h1>
             {s.kind === "UPDATE" && s.dataset ? (
               <p className="mt-1 text-sm">
                 {t("updateOf", { title: s.dataset.title })}{" "}
@@ -121,16 +123,16 @@ async function Review({
       </div>
 
       {decided && hasCode(t, `decided.${decided}`) ? (
-        <p role="status" className="rounded-lg bg-primary/10 p-4 text-sm text-primary">
+        <p role="status" className="rounded-md bg-primary/10 p-4 text-sm text-primary">
           {t(`decided.${decided}` as never)}
         </p>
       ) : null}
       {error ? (
-        <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
           {codeText(errorsT, error, "generic")}
         </p>
       ) : null}
-      {view.mine ? <p className="rounded-lg bg-warning-surface p-4 text-sm text-warning">{t("ownNotice")}</p> : null}
+      {view.mine ? <p className="rounded-md bg-warning-surface p-4 text-sm text-warning">{t("ownNotice")}</p> : null}
 
       <div className="flex flex-wrap gap-3">
         {s.status === "APPROVED" && s.dataset ? (
@@ -151,7 +153,7 @@ async function Review({
       </div>
 
       {s.decisionNote ? (
-        <div className="rounded-lg border p-4 text-sm">
+        <div className="rounded-md border p-4 text-sm">
           <p className="font-medium">{t("reviews.public")}</p>
           <p className="mt-1 whitespace-pre-line">{s.decisionNote}</p>
         </div>
@@ -210,7 +212,7 @@ async function DatasetSections({
     <>
       {s.repositoryUrl ? (
         <Section id="repository" title={t("sections.repository")}>
-          <dl className="grid gap-2 rounded-xl border bg-card p-4 text-sm sm:grid-cols-[12rem_1fr]">
+          <dl className="grid gap-2 rounded-md border bg-card p-4 text-sm sm:grid-cols-[12rem_1fr]">
             <dt className="font-medium">{t("repository.url")}</dt>
             <dd className="break-all">
               <a href={s.repositoryUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-primary hover:underline">
@@ -237,12 +239,26 @@ async function DatasetSections({
         </Section>
       ) : null}
 
+      {s.imageKey ? (
+        <Section id="image" title={t("sections.image")}>
+          <Image
+            src={storedImageSrc(s.imageKey)}
+            alt={t("imageAlt")}
+            width={IMAGE_WIDTH}
+            height={IMAGE_HEIGHT}
+            unoptimized
+            className="aspect-video w-full max-w-sm rounded-md border bg-muted object-cover"
+          />
+          <p className="mt-2 text-sm text-muted-foreground">{t("imageHint")}</p>
+        </Section>
+      ) : null}
+
       {s.type === "DIRECT_UPLOAD" ? (
         <Section id="files" title={t("sections.files")}>
           {s.files.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("files.none")}</p>
           ) : (
-            <ul className="divide-y rounded-xl border bg-card text-sm">
+            <ul className="divide-y rounded-md border bg-card text-sm">
               {s.files.map((f) => {
                 const report = (f.report ?? {}) as { rowCount?: unknown; columns?: unknown };
                 const rows = typeof report.rowCount === "number" ? report.rowCount : null;
@@ -289,7 +305,7 @@ async function DatasetSections({
           {proposal.sources?.length ? (
             <ul className="space-y-2 text-sm">
               {proposal.sources.map((ref, i) => (
-                <li key={i} className="rounded-lg border bg-card p-3">
+                <li key={i} className="rounded-md border bg-card p-3">
                   <p className="font-medium">
                     {ref.sourceId
                       ? (names.sourceNames[ref.sourceId] ?? ref.sourceId)
@@ -330,7 +346,7 @@ async function DatasetSections({
       {proposal?.dataDictionary?.length ? (
         <Section id="dictionary" title={t("sections.dictionary")}>
           <p className="text-sm text-muted-foreground">{t("dictionary.count", { count: proposal.dataDictionary.length })}</p>
-          <ScrollRegion label={t("sections.dictionary")} className="rounded-xl border bg-card">
+          <ScrollRegion label={t("sections.dictionary")} className="rounded-md border bg-card">
             <table className="w-full text-left text-sm">
               <thead className="border-b bg-muted/50">
                 <tr>
@@ -383,7 +399,7 @@ async function SuggestionSection({ view, locale }: { view: ReviewView; locale: L
   ];
   return (
     <Section id="suggestion" title={t("sections.suggestion")}>
-      <dl className="divide-y rounded-xl border bg-card text-sm">
+      <dl className="divide-y rounded-md border bg-card text-sm">
         {rows
           .filter(([, v]) => v)
           .map(([label, v]) => (
@@ -460,7 +476,7 @@ async function ReviewsSection({ view, locale }: { view: ReviewView; locale: Loca
       ) : (
         <ol className="space-y-3">
           {reviews.map((r) => (
-            <li key={r.id} className="space-y-2 rounded-xl border bg-card p-4 text-sm">
+            <li key={r.id} className="space-y-2 rounded-md border bg-card p-4 text-sm">
               <p className="flex flex-wrap items-center gap-2">
                 <Badge variant="outline">{enums(`ReviewDecision.${r.decision}`)}</Badge>
                 <span className="text-muted-foreground">
@@ -478,7 +494,7 @@ async function ReviewsSection({ view, locale }: { view: ReviewView; locale: Loca
                 </div>
               ) : null}
               {r.internalNote ? (
-                <div className="rounded-lg bg-muted p-3">
+                <div className="rounded-md bg-muted p-3">
                   <p className="font-medium">{t("reviews.internal")}</p>
                   <p className="whitespace-pre-line">{r.internalNote}</p>
                 </div>

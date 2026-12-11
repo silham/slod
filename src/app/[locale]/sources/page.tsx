@@ -22,24 +22,29 @@ export default async function SourcesPage({ params }: PageProps<"/[locale]/sourc
   return (
     <>
       <PageHeader title={t("title")} description={t("description")} />
-      <div className="container-page py-10">
+      <div className="container-page py-8">
         <p className="mb-6 text-sm text-muted-foreground">{t("attributionNote")}</p>
         {sources.length === 0 ? (
           <EmptyState>{t("empty")}</EmptyState>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="divide-y border-y">
             {sources.map((s) => (
-              <li key={s.slug} className="flex flex-col rounded-xl border bg-card p-5">
-                <p className="text-xs text-muted-foreground">{tEnums(`InstitutionType.${s.institutionType}`)}</p>
-                <h2 className="mt-1 font-semibold">
-                  <Link href={`/sources/${s.slug}`} className="hover:underline">
-                    {s.name}
-                    {s.acronym ? ` (${s.acronym})` : ""}
-                  </Link>
-                </h2>
-                {s.description ? <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{s.description}</p> : null}
-                <p className="mt-auto pt-4 text-xs text-muted-foreground">
-                  {tCommon("datasetsCount", { count: s.datasetCount })} · {tCommon("publicationsCount", { count: s.publicationCount })}
+              <li key={s.slug} className="grid gap-x-8 gap-y-1 py-5 md:grid-cols-[1fr_auto]">
+                <div className="min-w-0">
+                  <h2 className="heading-serif text-lg">
+                    <Link href={`/sources/${s.slug}`} className="hover:text-primary hover:underline">
+                      {s.name}
+                      {s.acronym ? ` (${s.acronym})` : ""}
+                    </Link>
+                  </h2>
+                  <p className="text-xs text-muted-foreground">{tEnums(`InstitutionType.${s.institutionType}`)}</p>
+                  {s.description ? <p className="mt-2 line-clamp-2 max-w-3xl text-sm text-muted-foreground">{s.description}</p> : null}
+                </div>
+                <p className="meta md:text-right">
+                  {tCommon("datasetsCount", { count: s.datasetCount })}
+                  <br className="hidden md:block" />
+                  <span className="md:hidden"> · </span>
+                  {tCommon("publicationsCount", { count: s.publicationCount })}
                 </p>
               </li>
             ))}

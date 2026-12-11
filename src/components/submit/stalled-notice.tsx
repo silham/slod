@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 export function StalledNotice({ onRetry }: { onRetry: () => void }) {
   const t = useTranslations("Submit");
   return (
-    <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg bg-muted p-3 text-sm text-muted-foreground">
+    <div role="status" className="flex flex-wrap items-center gap-3 rounded-md bg-muted p-3 text-sm text-muted-foreground">
       <p className="flex-1">{t("stalled")}</p>
       <button type="button" onClick={onRetry} className={buttonVariants({ variant: "outline", size: "sm" })}>
         {t("checkAgain")}

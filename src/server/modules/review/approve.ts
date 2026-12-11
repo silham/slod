@@ -298,6 +298,7 @@ export type ApprovalContext = {
     inspectionStatus: string | null;
     inspectedUrl: string | null;
     retrievedMetadata: unknown;
+    imageKey: string | null;
     files: AcceptedFile[];
   };
 };
@@ -333,6 +334,7 @@ export async function approveNewDataset(ctx: ApprovalContext): Promise<{ dataset
       ...datasetFieldsFromProposal(p),
       slug,
       contributorId: profile.id,
+      imageKey: s.imageKey,
       publicationStatus: "PUBLISHED",
       verificationLevel: ctx.level,
       version: "1.0.0",
@@ -394,6 +396,7 @@ export async function approveDatasetUpdate(ctx: ApprovalContext & { datasetId: s
       verificationLevel: true,
       publicationStatus: true,
       repositoryUrl: true,
+      imageKey: true,
       sources: { select: { id: true, sourceId: true, publicationId: true, source: { select: { isPublic: true } } } },
     },
   });
@@ -445,6 +448,8 @@ export async function approveDatasetUpdate(ctx: ApprovalContext & { datasetId: s
     data: {
       ...datasetFieldsFromProposal(p),
       version,
+      // No image in the proposal means the dataset keeps the one it has.
+      ...(s.imageKey ? { imageKey: s.imageKey } : {}),
       ...(ctx.levelChanged ? { verificationLevel: ctx.level } : {}),
       ...(repositoryChanged
         ? {
@@ -491,7 +496,7 @@ export async function approveDatasetUpdate(ctx: ApprovalContext & { datasetId: s
     },
   });
   await queueValidationRun(tx, current.id, version, ctx.reviewerId);
-  return { datasetId: current.id, slug: current.slug };
+  return { datasetId: current.id, slug: current.slug, replacedImageKey: s.imageKey ? current.imageKey : null };
 }
 
 /** Approved government-source suggestion → its private records become public. */

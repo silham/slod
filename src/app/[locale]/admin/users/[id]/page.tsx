@@ -60,7 +60,7 @@ async function Detail({
         </Link>
         <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight break-words sm:text-3xl">{u.name}</h1>
+            <h1 className="heading-serif text-2xl break-words sm:text-3xl">{u.name}</h1>
             <p className="mt-1 text-sm break-all text-muted-foreground">
               {u.profile ? `@${u.profile.username} · ` : ""}
               {u.email} · {t("users.detail.joined", { date: format.dateTime(u.createdAt, { dateStyle: "medium" }) })}

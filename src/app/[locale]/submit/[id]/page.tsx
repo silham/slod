@@ -5,10 +5,13 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getPathname, redirect } from "@/i18n/navigation";
 import { asLocale, type Locale } from "@/i18n/routing";
 import { DeleteDraftButton } from "@/components/submit/delete-draft";
+import { ImageField } from "@/components/images/image-field";
 import { FilesPanel } from "@/components/submit/files-panel";
 import { RepositoryPanel } from "@/components/submit/repository-panel";
 import { SubmissionEditor } from "@/components/submit/submission-editor";
+import { datasetImageSrc } from "@/lib/images";
 import { requirePageAccess } from "@/server/authz";
+import { db } from "@/server/db";
 import { datasetEditorValues, suggestionEditorValues, summarizeRetrieved } from "@/server/modules/contributions/editor-values";
 import { getSubmissionFormOptions } from "@/server/modules/contributions/options";
 import { datasetDraftSchema, suggestionDraftSchema } from "@/server/modules/contributions/schemas";
@@ -30,7 +33,7 @@ export default async function SubmissionEditPage({ params }: PageProps<"/[locale
   setRequestLocale(locale);
   return (
     <div className="container-page max-w-4xl py-10">
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-muted" aria-hidden="true" />}>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-md bg-muted" aria-hidden="true" />}>
         <Editor locale={locale} id={id} />
       </Suspense>
     </div>
@@ -53,6 +56,14 @@ async function Editor({ locale, id }: { locale: Locale; id: string }) {
   const values = isSuggestion
     ? suggestionEditorValues(suggestionDraftSchema.catch({}).parse(submission.proposedMetadata ?? {}))
     : datasetEditorValues(datasetDraftSchema.catch({}).parse(submission.proposedMetadata ?? {}), retrieved);
+  // The preview a dataset list would show: this proposal's image, else the live one, else the fallback.
+  const ownImage = submission.imageKey;
+  const liveImage = submission.dataset?.imageKey ?? null;
+  const categoryImage =
+    !ownImage && !liveImage && "categoryId" in values && typeof values.categoryId === "string" && values.categoryId
+      ? ((await db.category.findUnique({ where: { id: values.categoryId }, select: { imageKey: true } }))?.imageKey ?? null)
+      : null;
+  const imageSrc = datasetImageSrc(submission.dataset?.id ?? submission.id, ownImage ?? liveImage, categoryImage);
   const providerLabel = submission.detectedProvider
     ? enums(`HostingProvider.${submission.detectedProvider}`)
     : enums("HostingProvider.HTTP");
@@ -70,24 +81,24 @@ async function Editor({ locale, id }: { locale: Locale; id: string }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-sm text-muted-foreground">{enums(`SubmissionStatus.${submission.status}`)}</p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{heading}</h1>
+          <h1 className="heading-serif text-2xl sm:text-3xl">{heading}</h1>
         </div>
         {isDeletable(submission.status, submission.submittedAt) ? <DeleteDraftButton id={submission.id} locale={locale} /> : null}
       </div>
 
       {submission.kind === "UPDATE" ? (
-        <p role="note" className="rounded-lg bg-muted p-4 text-sm">
+        <p role="note" className="rounded-md bg-muted p-4 text-sm">
           {t("updateNotice")}
         </p>
       ) : null}
       {submission.status === "NEEDS_CHANGES" && submission.decisionNote ? (
-        <div role="note" className="rounded-lg bg-warning-surface p-4 text-sm text-warning">
+        <div role="note" className="rounded-md bg-warning-surface p-4 text-sm text-warning">
           <p className="font-medium">{t("needsChangesNotice")}</p>
           <p className="mt-1 whitespace-pre-line">{submission.decisionNote}</p>
         </div>
       ) : null}
       {!actor.emailVerified ? (
-        <p role="note" className="rounded-lg bg-warning-surface p-4 text-sm text-warning">
+        <p role="note" className="rounded-md bg-warning-surface p-4 text-sm text-warning">
           {(await getTranslations({ locale, namespace: "Dashboard" }))("emailUnverified")}
         </p>
       ) : null}
@@ -119,6 +130,21 @@ async function Editor({ locale, id }: { locale: Locale; id: string }) {
             report: f.report,
           }))}
         />
+      ) : null}
+
+      {!isSuggestion ? (
+        <section aria-labelledby="image-heading" className="space-y-3 rounded-md border bg-card p-5">
+          <h2 id="image-heading" className="text-base font-semibold">
+            {t("image.label")}
+          </h2>
+          <ImageField
+            target="submission"
+            id={submission.id}
+            src={imageSrc}
+            isOwn={Boolean(ownImage)}
+            note={t(ownImage ? "image.own" : liveImage ? "image.live" : "image.fallback")}
+          />
+        </section>
       ) : null}
 
       <SubmissionEditor

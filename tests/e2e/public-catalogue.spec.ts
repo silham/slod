@@ -23,7 +23,29 @@ test.describe("home", () => {
   });
 });
 
+test.describe("theme", () => {
+  test.use({ colorScheme: "dark" });
+
+  test("is light by default, even when the system prefers dark", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+    // A visitor's explicit choice is still honoured and remembered.
+    await page.getByRole("button", { name: "Toggle colour theme" }).click();
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  });
+});
+
 test.describe("dataset discovery", () => {
+  test("active filters can be removed one at a time", async ({ page }) => {
+    await page.goto("/datasets?q=vegetab&category=agriculture&sort=title");
+    await page.getByRole("link", { name: /^Remove filter Category:/ }).click();
+    await expect(page).toHaveURL(/\/datasets\?q=vegetab&sort=title$/);
+    await page.getByRole("link", { name: /^Remove filter Search:/ }).click();
+    await expect(page).toHaveURL(/\/datasets\?sort=title$/);
+  });
+
   test("ranked search matches a partial word", async ({ page }) => {
     await page.goto("/datasets");
     const search = page.getByRole("searchbox", { name: "Search datasets" }).first();

@@ -44,7 +44,7 @@ async function OtherPolicies({ locale, current, heading }: { locale: Locale; cur
     POLICY_SLUGS.filter((s) => s !== current).map(async (slug) => ({ slug, page: await loadContentPage(locale, `policies/${slug}`) })),
   );
   return (
-    <nav aria-labelledby="other-policies" className="rounded-xl border bg-card p-4 lg:sticky lg:top-20">
+    <nav aria-labelledby="other-policies" className="border-l-2 pl-4 lg:sticky lg:top-6">
       <h2 id="other-policies" className="text-sm font-semibold">
         {heading}
       </h2>

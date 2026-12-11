@@ -83,7 +83,7 @@ export async function ProposalFields({ proposal, locale, names }: { proposal: Da
   const { label, value, t } = await formatters(locale, names);
   const rows = FIELDS.map((key) => ({ key, text: value(key, proposal) })).filter((r) => r.text);
   return (
-    <dl className="divide-y rounded-xl border bg-card text-sm">
+    <dl className="divide-y rounded-md border bg-card text-sm">
       {rows.map((r) => (
         <div key={r.key} className="grid gap-1 p-3 sm:grid-cols-[12rem_1fr] sm:gap-4">
           <dt className="font-medium">{label(r.key)}</dt>
@@ -125,7 +125,7 @@ export async function ProposalDiff({
   const unchanged = rows.filter((r) => !r.changed && (r.before || r.after));
 
   const table = (list: typeof rows, regionLabel: string) => (
-    <ScrollRegion label={regionLabel} className="rounded-xl border bg-card">
+    <ScrollRegion label={regionLabel} className="rounded-md border bg-card">
       <table className="w-full text-left text-sm">
         <thead className="border-b bg-muted/50">
           <tr>

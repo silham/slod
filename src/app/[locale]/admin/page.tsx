@@ -19,9 +19,9 @@ export default async function AdminOverviewPage({ params }: PageProps<"/[locale]
   const t = await getTranslations({ locale, namespace: "Admin.overview" });
   return (
     <>
-      <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
+      <h1 className="heading-serif text-3xl">{t("title")}</h1>
       <p className="mt-2 text-muted-foreground">{t("intro")}</p>
-      <Suspense fallback={<div className="mt-8 h-40 animate-pulse rounded-xl bg-muted" aria-hidden="true" />}>
+      <Suspense fallback={<div className="mt-8 h-40 animate-pulse rounded-md bg-muted" aria-hidden="true" />}>
         <Body locale={locale} />
       </Suspense>
     </>
@@ -42,23 +42,22 @@ async function Body({ locale }: { locale: Locale }) {
   const counts = Object.entries(overview.counts) as [keyof typeof overview.counts, number][];
   return (
     <div className="mt-8 space-y-10">
-      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <dl className="max-w-xl divide-y rounded-md border bg-card text-sm">
         {counts.map(([key, value]) => {
           const href = COUNT_LINKS[key];
           const label = t(`overview.counts.${key}`);
           return (
-            <div key={key} className="relative rounded-xl border bg-card p-5 focus-within:ring-2 focus-within:ring-ring">
-              <dt className="text-sm text-muted-foreground">
-                {/* The link covers the whole card; dt/dd stay direct children of the group. */}
+            <div key={key} className="flex items-baseline justify-between gap-4 px-4 py-2.5">
+              <dt>
                 {href ? (
-                  <Link href={href} className="after:absolute after:inset-0 hover:underline focus-visible:outline-none">
+                  <Link href={href} className="text-primary hover:underline">
                     {label}
                   </Link>
                 ) : (
                   label
                 )}
               </dt>
-              <dd className="mt-1 text-3xl font-semibold tabular-nums">{format.number(value)}</dd>
+              <dd className="font-mono text-base tabular-nums">{format.number(value)}</dd>
             </div>
           );
         })}
@@ -68,13 +67,13 @@ async function Body({ locale }: { locale: Locale }) {
       </Link>
       {overview.activity ? (
         <section aria-labelledby="activity-heading">
-          <h2 id="activity-heading" className="text-lg font-semibold">
+          <h2 id="activity-heading" className="heading-serif border-b pb-2 text-xl">
             {t("overview.activity")}
           </h2>
           {overview.activity.length === 0 ? (
             <p className="mt-3 text-sm text-muted-foreground">{t("overview.noActivity")}</p>
           ) : (
-            <ul className="mt-3 divide-y rounded-xl border bg-card text-sm">
+            <ul className="mt-3 divide-y rounded-md border bg-card text-sm">
               {overview.activity.map((a) => (
                 <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
                   <span>

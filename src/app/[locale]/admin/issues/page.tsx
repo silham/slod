@@ -61,7 +61,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pa
       ) : (
         <ul className="space-y-4">
           {issues.map((issue) => (
-            <li key={issue.id} className="rounded-xl border bg-card p-4">
+            <li key={issue.id} className="rounded-md border bg-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-medium">
