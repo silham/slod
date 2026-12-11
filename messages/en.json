@@ -527,6 +527,7 @@
     "comingSoon": "Online submission opens in the next release. Create an account now and you will be able to submit as soon as it launches."
   },
   "Auth": {
+    "captchaFailed": "Complete the security check, then try again.",
     "signInTitle": "Sign in to SLOD",
     "signUpTitle": "Create your SLOD account",
     "signInDescription": "Contributors sign in to submit and manage datasets. Browsing the catalogue never requires an account.",
@@ -841,6 +842,7 @@
       "columns": "{count, plural, one {# column} other {# columns}}"
     },
     "errors": {
+      "captchaFailed": "Complete the security check, then try again.",
       "generic": "Something went wrong. Please try again.",
       "tooShort": "Too short.",
       "tooLong": "Too long.",

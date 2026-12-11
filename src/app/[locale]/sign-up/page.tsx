@@ -4,6 +4,7 @@ import { Link, getPathname } from "@/i18n/navigation";
 import { asLocale } from "@/i18n/routing";
 import { SignUpForm } from "@/components/auth/sign-up-form";
 import { enabledProviders } from "@/server/auth/providers";
+import { turnstileSiteKey } from "@/server/lib/turnstile";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/sign-up">): Promise<Metadata> {
   const t = await getTranslations({ locale: asLocale((await params).locale), namespace: "Auth" });
@@ -20,7 +21,11 @@ export default async function SignUpPage({ params }: PageProps<"/[locale]/sign-u
         <h1 className="heading-serif text-2xl">{t("signUpTitle")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("signUpDescription")}</p>
         <div className="mt-8">
-          <SignUpForm providers={enabledProviders()} callbackURL={getPathname({ href: "/dashboard", locale })} />
+          <SignUpForm
+            providers={enabledProviders()}
+            callbackURL={getPathname({ href: "/dashboard", locale })}
+            turnstileSiteKey={turnstileSiteKey()}
+          />
         </div>
         <p className="mt-8 text-sm text-muted-foreground">
           {t("haveAccount")}{" "}

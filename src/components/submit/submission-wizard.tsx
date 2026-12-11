@@ -5,6 +5,8 @@ import { AlertCircle, Check } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { codeText } from "@/i18n/codes";
 import { cn } from "@/lib/utils";
+import { Turnstile } from "@/components/security/turnstile";
+import { TURNSTILE_FIELD } from "@/lib/turnstile";
 import { submitWithoutReset } from "@/components/forms/use-action-submit";
 import { FormIdContext } from "@/components/forms/fields";
 import { buttonVariants } from "@/components/ui/button";
@@ -42,6 +44,7 @@ export type WizardProps = {
   dataSummary: string;
   dataPanel: React.ReactNode;
   imagePanel: React.ReactNode;
+  turnstileSiteKey: string | null;
 };
 
 /** The form's current values, one string per field ("" when empty), for progress and the review step. */
@@ -72,6 +75,9 @@ export function SubmissionWizard(props: WizardProps) {
   const [state, dispatch, pending] = useActionState(editorAction, initial);
   const [step, setStep] = useState<Step>("data");
   const [values, setValues] = useState<Record<string, string>>({});
+  const [token, setToken] = useState("");
+  // Submit was pressed before the security check had finished.
+  const [unverified, setUnverified] = useState(false);
 
   const errors = errorsByField(state.errors);
   const errorSteps = stepsWithErrors(errors);
@@ -205,6 +211,10 @@ export function SubmissionWizard(props: WizardProps) {
           {step === "review" ? (
             <Review values={values} missing={missing} options={props.options} dataSummary={props.dataSummary} onEdit={(s) => goTo(s)} />
           ) : null}
+          {/* Mounted with the review step, so the token is fresh when it is used. */}
+          {step === "review" && props.turnstileSiteKey ? (
+            <Turnstile siteKey={props.turnstileSiteKey} onToken={setToken} resetSignal={intent === "submit" && !state.ok ? state : null} />
+          ) : null}
         </div>
       </div>
 
@@ -213,9 +223,14 @@ export function SubmissionWizard(props: WizardProps) {
         id={formId}
         action={dispatch}
         onSubmit={(e) => {
-          if (timer.current) clearTimeout(timer.current);
           const submitter = (e.nativeEvent as SubmitEvent).submitter;
-          setIntent(submitter?.getAttribute("value") === "submit" ? "submit" : "save");
+          const submitting = submitter?.getAttribute("value") === "submit";
+          // Sending now would only be refused, and would restart a check in progress.
+          const waiting = submitting && Boolean(props.turnstileSiteKey) && !token;
+          setUnverified(waiting);
+          if (waiting) return e.preventDefault();
+          if (timer.current) clearTimeout(timer.current);
+          setIntent(submitting ? "submit" : "save");
           submitWithoutReset(e, dispatch);
         }}
         noValidate
@@ -223,9 +238,12 @@ export function SubmissionWizard(props: WizardProps) {
       >
         <input type="hidden" name="id" value={props.id} />
         <input type="hidden" name="locale" value={props.locale} />
+        <input type="hidden" name={TURNSTILE_FIELD} value={token} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div aria-live="polite" className="min-h-5 text-sm">
-            {formError ? (
+            {unverified && !token ? (
+              <span className="font-medium text-destructive">{errorsT("captchaFailed")}</span>
+            ) : formError ? (
               <span className="font-medium text-destructive">{codeText(errorsT, formError, "generic")}</span>
             ) : errorSteps.length && intent === "submit" ? (
               <span className="font-medium text-destructive">{t("fixErrors")}</span>

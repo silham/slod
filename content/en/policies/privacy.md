@@ -14,6 +14,10 @@ To enforce rate limits on the [Public API](/developers), SLOD derives a key from
 
 If you create an account, SLOD stores your name, email address and, if you sign in with GitHub or Google, the identifier that service provides. Session records include your IP address and browser information for security purposes and expire with the session.
 
+## Security checks
+
+Where it is switched on, the sign-up form and the last step of a submission use Cloudflare Turnstile to tell people from automated programs. When one of these loads, your browser connects to Cloudflare, which receives your IP address and information about your browser and device, and returns a token. SLOD sends that token to Cloudflare to check it.
+
 ## Public profile
 
 Contributors have a public profile showing their display name, username, any bio, website and affiliation they choose to add, and the datasets they have published. Your email address is never shown publicly. Affiliations are shown as self-reported unless SLOD has verified them.

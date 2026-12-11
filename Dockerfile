@@ -22,12 +22,14 @@ ARG DATABASE_URL
 ARG DIRECT_DATABASE_URL
 ARG NEXT_PUBLIC_SITE_URL
 # Optional. These are also read while prerendering: the API documentation states the rate limit,
-# and the sign-in pages decide which provider buttons to show.
+# and the sign-in pages decide which provider buttons to show. The sign-up page also needs the
+# Turnstile site key (public); the secret key is runtime only.
 ARG API_RATE_LIMIT_PER_MINUTE
 ARG GITHUB_CLIENT_ID
 ARG GITHUB_CLIENT_SECRET
 ARG GOOGLE_CLIENT_ID
 ARG GOOGLE_CLIENT_SECRET
+ARG TURNSTILE_SITE_KEY
 # SEED_DEMO=false: production only ever gets the real categories, never demo records.
 RUN pnpm db:deploy \
  && SEED_DEMO=false pnpm db:seed \
