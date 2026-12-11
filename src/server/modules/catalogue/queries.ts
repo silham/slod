@@ -370,7 +370,18 @@ export async function getContributorByUsername(username: string) {
       affiliationVerifiedAt: true,
       organization: { select: { name: true, website: true, verified: true } },
       createdAt: true,
-      user: { select: { image: true } },
+      user: {
+        select: {
+          image: true,
+          // The handle only: never select tokens here.
+          accounts: {
+            where: { providerId: "github", providerUsername: { not: null } },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            select: { providerUsername: true },
+          },
+        },
+      },
     },
   });
   if (!profile) return null;
@@ -395,7 +406,8 @@ export async function getContributorByUsername(username: string) {
   ]);
 
   const { user, ...rest } = profile;
-  return { ...rest, image: user.image, datasets: datasets.map(toCard), history };
+  const connectedGithub = user.accounts[0]?.providerUsername ?? null;
+  return { ...rest, connectedGithub, image: user.image, datasets: datasets.map(toCard), history };
 }
 
 // ── Dataset detail ──────────────────────────────────────────────────────────

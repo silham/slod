@@ -43,9 +43,14 @@ export default async function ContributorPage({ params }: PageProps<"/[locale]/c
   const t = await getTranslations({ locale, namespace: "Contributors" });
   const tCommon = await getTranslations({ locale, namespace: "Common" });
   const format = await getFormatter({ locale });
+  // A connected account is proof of ownership; a typed username is only a claim.
+  const github = profile.connectedGithub ?? profile.githubUsername;
   const links = [
     profile.website && { label: t("website"), href: profile.website },
-    profile.githubUsername && { label: t("github"), href: `https://github.com/${encodeURIComponent(profile.githubUsername)}` },
+    github && {
+      label: profile.connectedGithub ? t("githubConnected", { username: github }) : t("github"),
+      href: `https://github.com/${encodeURIComponent(github)}`,
+    },
     profile.huggingfaceUsername && {
       label: t("huggingface"),
       href: `https://huggingface.co/${encodeURIComponent(profile.huggingfaceUsername)}`,

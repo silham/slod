@@ -12,11 +12,11 @@ To enforce rate limits on the [Public API](/developers), SLOD derives a key from
 
 ## Accounts
 
-If you create an account, SLOD stores your name, email address and, if you sign in with GitHub or Google, the identifier that service provides. Session records include your IP address and browser information for security purposes and expire with the session.
+If you create an account, SLOD stores your name, email address and, if you sign in with GitHub or Google, the identifier that service provides and the access tokens it issues, which are stored encrypted. For GitHub, SLOD also stores your GitHub username. You can disconnect GitHub from your profile settings, which deletes the identifier, username and tokens. Session records include your IP address and browser information for security purposes and expire with the session.
 
 ## Public profile
 
-Contributors have a public profile showing their display name, username, any bio, website and affiliation they choose to add, and the datasets they have published. Your email address is never shown publicly. Affiliations are shown as self-reported unless SLOD has verified them.
+Contributors have a public profile showing their display name, username, any bio, website and affiliation they choose to add, their GitHub username if they have connected GitHub, and the datasets they have published. Your email address is never shown publicly. Affiliations are shown as self-reported unless SLOD has verified them.
 
 ## Email
 

@@ -4,8 +4,10 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { admin, magicLink } from "better-auth/plugins";
 import { createAccessControl } from "better-auth/plugins/access";
+import { revalidateTag } from "next/cache";
 import { db } from "@/server/db";
 import { sendEmail } from "@/server/lib/email";
+import { CATALOGUE_TAG } from "@/server/modules/catalogue/queries";
 import { RESERVED_USERNAMES, usernameCandidate } from "./usernames";
 
 /**
@@ -73,9 +75,51 @@ async function ensureContributorProfile(user: { id: string; name: string; email:
   throw new Error("Could not allocate a unique username");
 }
 
+/**
+ * Public contributor pages show the connected GitHub username and are cached.
+ * Accounts can also be written outside a Next.js request (scripts, tests),
+ * where there is no cache to expire.
+ */
+function expireContributorPages() {
+  try {
+    revalidateTag(CATALOGUE_TAG, { expire: 0 });
+  } catch {
+    // Outside a request: the cached pages expire on their own.
+  }
+}
+
+/**
+ * Tell the owner that a new way into their account exists. This matters because
+ * a signed-in user may connect a GitHub account with a different email. A
+ * failed email must not undo or fail the connection.
+ */
+async function notifyGithubConnected(userId: string, username: string | null) {
+  try {
+    const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
+    if (!user) return;
+    const account = username ? `The GitHub account @${username}` : "A GitHub account";
+    await sendEmail({
+      to: user.email,
+      subject: "GitHub was connected to your SLOD account",
+      text: `${account} can now be used to sign in to your SLOD account.\n\nIf you did not do this, sign in with an emailed link, then disconnect GitHub under Dashboard → Profile. That also signs out every other device.`,
+    });
+  } catch (err) {
+    console.error("[auth] could not send the GitHub connection notice", err);
+  }
+}
+
 const socialProviders = {
   ...(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
-    ? { github: { clientId: process.env.GITHUB_CLIENT_ID, clientSecret: process.env.GITHUB_CLIENT_SECRET } }
+    ? {
+        github: {
+          clientId: process.env.GITHUB_CLIENT_ID,
+          clientSecret: process.env.GITHUB_CLIENT_SECRET,
+          // Keep the GitHub handle on the account row. `getAccountFields` only
+          // receives the mapped user, so the handle is carried through it.
+          mapProfileToUser: (profile: { login: string }) => ({ githubLogin: profile.login }),
+          getAccountFields: (_tokens: unknown, user: object) => ({ providerUsername: (user as { githubLogin?: string }).githubLogin }),
+        },
+      }
     : {}),
   ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
     ? { google: { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET } }
@@ -118,6 +162,22 @@ export const auth = betterAuth({
     },
   },
   socialProviders,
+  account: {
+    // OAuth tokens are encrypted at rest with BETTER_AUTH_SECRET.
+    encryptOAuthTokens: true,
+    additionalFields: {
+      providerUsername: { type: "string", required: false },
+    },
+    accountLinking: {
+      // Applies to a signed-in user connecting an account. Linking during sign-in
+      // still needs the same email, verified on both sides.
+      allowDifferentEmails: true,
+      // No lock-out risk: every account can sign in with an emailed link.
+      allowUnlinkingAll: true,
+    },
+  },
+  // Sign-in failures that cannot return to the page that started them.
+  onAPIError: { errorURL: "/sign-in" },
   session: {
     expiresIn: 60 * 60 * 24 * 14, // 14 days
     updateAge: 60 * 60 * 24, // refresh daily
@@ -132,6 +192,20 @@ export const auth = betterAuth({
     customRules: { "/get-session": { window: 60, max: 600 } },
   },
   databaseHooks: {
+    account: {
+      create: {
+        after: async (account) => {
+          if (account.providerId !== "github") return;
+          expireContributorPages();
+          await notifyGithubConnected(account.userId, (account as { providerUsername?: string | null }).providerUsername ?? null);
+        },
+      },
+      delete: {
+        after: async (account) => {
+          if (account.providerId === "github") expireContributorPages();
+        },
+      },
+    },
     user: {
       create: {
         after: async (user) => {

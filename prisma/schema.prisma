@@ -262,6 +262,8 @@ model Account {
   refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
   scope                 String?
   password              String?
+  // The account's handle at the provider (GitHub login), refreshed at each sign-in with it.
+  providerUsername      String?   @map("provider_username")
   createdAt             DateTime  @default(now()) @map("created_at")
   updatedAt             DateTime  @updatedAt @map("updated_at")
 

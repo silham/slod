@@ -20,7 +20,7 @@ export type ProfileValues = {
   isPublic: boolean;
 };
 
-export function ProfileForm({ values }: { values: ProfileValues }) {
+export function ProfileForm({ values, githubConnected }: { values: ProfileValues; githubConnected: boolean }) {
   const t = useTranslations("Dashboard.profile");
   const errorsT = useTranslations("Submit.errors");
   const [state, dispatch, pending] = useActionState(updateProfileAction, { ok: true, errors: {} } as FormState);
@@ -51,7 +51,7 @@ export function ProfileForm({ values }: { values: ProfileValues }) {
         <TextInput
           name="githubUsername"
           label={t("github")}
-          hint={t("githubHint")}
+          hint={githubConnected ? t("githubReplacedHint") : t("githubHint")}
           defaultValue={values.githubUsername}
           error={e.githubUsername}
         />

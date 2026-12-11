@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { authClient } from "@/lib/auth-client";
+import { oauthErrorKey } from "@/lib/oauth-errors";
 import { safeReturnTo } from "@/lib/safe-redirect";
 import { buttonVariants } from "@/components/ui/button";
 import { Field, FormMessage, SocialButtons, type Providers } from "./auth-form-parts";
@@ -12,9 +13,12 @@ type Status = { kind: "error" | "success"; message: string } | null;
 
 export function SignInForm({ providers }: { providers: Providers }) {
   const t = useTranslations("Auth");
-  const next = safeReturnTo(useSearchParams().get("next"));
+  const errorsT = useTranslations("Auth.oauthErrors");
+  const params = useSearchParams();
+  const next = safeReturnTo(params.get("next"));
+  const oauthError = oauthErrorKey(params.get("error"));
   const [pending, setPending] = useState<"password" | "magic" | null>(null);
-  const [status, setStatus] = useState<Status>(null);
+  const [status, setStatus] = useState<Status>(oauthError ? { kind: "error", message: errorsT(oauthError) } : null);
 
   async function onPassword(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

@@ -56,7 +56,14 @@ export function SocialButtons({ providers, callbackURL }: { providers: Providers
           key={provider}
           type="button"
           className={`${buttonVariants({ variant: "outline", size: "lg" })} w-full`}
-          onClick={() => authClient.signIn.social({ provider, callbackURL })}
+          onClick={() =>
+            authClient.signIn.social({
+              provider,
+              callbackURL,
+              // Failures come back to the sign-in page as `?error=`.
+              errorCallbackURL: `/sign-in?next=${encodeURIComponent(callbackURL)}`,
+            })
+          }
         >
           {provider === "github" ? t("continueWithGithub") : t("continueWithGoogle")}
         </button>

@@ -490,7 +490,8 @@
     "datasetsNone": "No published datasets yet.",
     "historyHeading": "Contribution history",
     "historyItem": "Published version {version} of {title}",
-    "memberSince": "Member since {date}"
+    "memberSince": "Member since {date}",
+    "githubConnected": "GitHub: @{username} (connected)"
   },
   "Contribute": {
     "title": "Contribute a dataset",
@@ -548,7 +549,16 @@
     "errorGeneric": "Something went wrong. Please try again.",
     "errorInvalidCredentials": "Email or password is incorrect.",
     "errorEmailNotVerified": "Please verify your email address first. We have sent a new verification link.",
-    "submitting": "Please wait…"
+    "submitting": "Please wait…",
+    "oauthErrors": {
+      "access_denied": "GitHub sign-in was cancelled.",
+      "account_not_linked": "An account with this email address already exists, and GitHub could not be joined to it automatically because the address is not verified. Sign in with an emailed link, then connect GitHub from your profile.",
+      "unable_to_link_account": "GitHub could not be connected. Check that the email address on your GitHub account is verified, then try again.",
+      "account_already_linked_to_different_user": "That GitHub account is already connected to another SLOD account. Sign in with it and disconnect it there first.",
+      "email_does_not_match": "The email address on that account does not match your SLOD account.",
+      "email_not_found": "GitHub did not share an email address. Add a verified email address to your GitHub account, then try again.",
+      "generic": "That did not work. Please try again."
+    }
   },
   "Dashboard": {
     "title": "Your dashboard",
@@ -675,7 +685,18 @@
       "username": "Username: {username}",
       "affiliationVerified": "Verified by SLOD",
       "noProfile": "Your contributor profile has not been created yet. Please sign out and sign in again, or contact SLOD if this continues.",
-      "githubHint": "Your username only, not a link."
+      "githubHint": "Your username only, not a link.",
+      "githubReplacedHint": "Your connected GitHub account is shown instead of this."
+    },
+    "accounts": {
+      "title": "Connected accounts",
+      "intro": "Connect GitHub to sign in with it. Its username is shown on your public profile, if your profile is public.",
+      "connected": "Connected",
+      "connectedAs": "Connected as @{username}",
+      "notConnected": "Not connected",
+      "connect": "Connect GitHub",
+      "disconnect": "Disconnect GitHub",
+      "disconnectNote": "Disconnecting also signs you out on your other devices."
     }
   },
   "NotFound": {
