@@ -199,6 +199,8 @@ const SCHEMAS: Record<string, Schema> = {
           availability: obj({ status: str, lastCheckedAt: nullableDateTime }),
         }),
       ),
+      // Other places the same dataset is published, such as Kaggle or Zenodo.
+      alsoPublishedOn: arrayOf(obj({ url, provider: { type: "string", enum: [...HOSTING_PROVIDERS] }, label: nullableString })),
       sources: arrayOf(
         obj({
           role: str,

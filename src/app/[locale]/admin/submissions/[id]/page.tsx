@@ -314,7 +314,7 @@ async function DatasetSections({
                   {ref.url ? <p className="break-all text-muted-foreground">{ref.url}</p> : null}
                   {ref.publicationTitle || ref.publicationUrl ? (
                     <p>
-                      {t("sources.publication", { title: ref.publicationTitle ?? ref.publicationUrl ?? "" })}
+                      {t("sources.publication", { title: ref.publicationTitle ?? "" })}
                       {ref.publicationUrl ? (
                         <>
                           {" "}

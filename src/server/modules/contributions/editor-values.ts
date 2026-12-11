@@ -51,7 +51,6 @@ export function summarizeRetrieved(raw: unknown): RetrievedSummary | null {
  */
 export function datasetEditorValues(proposal: DatasetDraft, retrieved: RetrievedSummary | null): EditorValues {
   const p = proposal;
-  const source = p.sources?.[0] ?? {};
   const values: EditorValues = {
     title: p.title ?? retrieved?.title?.slice(0, 200) ?? "",
     summary: p.summary ?? "",
@@ -81,10 +80,24 @@ export function datasetEditorValues(proposal: DatasetDraft, retrieved: Retrieved
     knownIssues: p.knownIssues ?? "",
     dataDictionary: dictionaryToText(p.dataDictionary),
   };
-  for (const key of ["sourceId", "name", "url", "publicationTitle", "publicationUrl", "pageReference", "tableReference"] as const) {
-    values[`source.${key}`] = source[key] ?? "";
-  }
   return values;
+}
+
+/** One source row in the editor. `extra` carries an older draft's other keys, kept in hidden fields. */
+export type SourceRow = { sourceId: string; name: string; link: string; extra: Record<string, string> };
+export type LinkRow = { url: string; label: string };
+
+export function sourceRows(proposal: DatasetDraft): SourceRow[] {
+  return (proposal.sources ?? []).map(({ sourceId, name, publicationUrl, ...rest }) => ({
+    sourceId: sourceId ?? "",
+    name: name ?? "",
+    link: publicationUrl ?? "",
+    extra: Object.fromEntries(Object.entries(rest).filter((e): e is [string, string] => typeof e[1] === "string" && e[1] !== "")),
+  }));
+}
+
+export function linkRows(proposal: DatasetDraft): LinkRow[] {
+  return (proposal.links ?? []).map((l) => ({ url: l.url, label: l.label ?? "" }));
 }
 
 export function suggestionEditorValues(p: SuggestionDraft): EditorValues {
@@ -103,13 +116,21 @@ export function suggestionEditorValues(p: SuggestionDraft): EditorValues {
   };
 }
 
-/** Map a schema error path ("sources.0.url", "keywords.3") to the form field that shows it. */
+/**
+ * Map a schema error path ("sources.0.publicationUrl", "keywords.3") to the
+ * form field that shows it. A source's link is its publicationUrl; a problem
+ * with an older draft's hidden keys shows on that row's link.
+ */
 export function errorField(path: string): string {
-  if (path.startsWith("sources.")) {
-    const rest = path.split(".").slice(2).join(".");
-    return rest ? `source.${rest}` : "originalSourceNotApplicable";
+  const row = /^(sources|links)\.(\d+)(?:\.(.+))?$/.exec(path);
+  if (row) {
+    const [, list, index, key] = row;
+    if (list === "links") return `links.${index}.${key === "label" ? "label" : "url"}`;
+    if (key === "name" || key === "sourceId") return `sources.${index}.name`;
+    return `sources.${index}.publicationUrl`;
   }
   if (path === "sources") return "originalSourceNotApplicable";
+  if (path === "links") return "links";
   if (path.startsWith("dataDictionary")) return "dataDictionary";
   if (path.startsWith("keywords")) return "keywords";
   return path;

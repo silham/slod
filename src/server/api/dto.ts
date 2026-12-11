@@ -119,6 +119,8 @@ export function datasetDetail(d: DatasetDetail) {
       byteSize: x.byteSize === null ? null : Number(x.byteSize),
       availability: { status: x.availabilityStatus, lastCheckedAt: iso(x.lastCheckedAt) },
     })),
+    // Other places the same dataset is published.
+    alsoPublishedOn: d.links.map((l) => ({ url: l.url, provider: l.hostingProvider, label: l.label })),
     sources: d.sources.map((s) => ({
       role: s.role,
       pageReference: s.pageReference,

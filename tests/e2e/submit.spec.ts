@@ -21,6 +21,14 @@ async function startSubmission(page: Page, cta: string) {
   return page.url();
 }
 
+/** Open a step of the dataset submission by its URL hash, as a link or the browser's Back button would. */
+async function openStep(page: Page, step: string, heading: string) {
+  await page.evaluate((h) => {
+    window.location.hash = h;
+  }, step);
+  await expect(page.getByRole("heading", { level: 2, name: heading, exact: typeof heading === "string" })).toBeVisible();
+}
+
 async function upload(page: Page, name: string, body: string) {
   await page.locator("#file-upload").setInputFiles({ name, mimeType: "text/csv", buffer: Buffer.from(body) });
   return page.getByRole("listitem").filter({ hasText: name });
@@ -42,27 +50,109 @@ test.describe("submitting", () => {
     const url = await startSubmission(page, "Start an upload");
     await expectNoA11yViolations(page);
 
+    await openStep(page, "description", "Description");
     const title = page.getByLabel("Dataset title");
     await title.fill("District rainfall 2023");
     await page.getByRole("button", { name: "Save draft" }).click();
     await expect(page.getByText("Draft saved.")).toBeVisible();
     await expect(title).toHaveValue("District rainfall 2023"); // the form is not reset
 
+    await openStep(page, "review", "Review and submit");
+    await expect(page.getByText("Still needed before you can submit:")).toBeVisible();
     await page.getByRole("button", { name: "Submit for review" }).click();
     await expect(page.getByText("Some details need attention before this can be submitted.")).toBeVisible();
+    // The first step that needs attention opens: here, the files.
+    await expect(page.getByRole("heading", { level: 2, name: "Data", exact: true })).toBeVisible();
+    await expect(page.getByText("Upload at least one file that passes the checks.")).toBeVisible();
+    await openStep(page, "description", "Description");
     await expect(title).toHaveValue("District rainfall 2023");
     await expect(page.getByLabel("Short summary")).toHaveAttribute("aria-invalid", "true");
 
-    await page.goto(url);
+    await page.goto(`${url}#description`);
     await expect(page.getByLabel("Dataset title")).toHaveValue("District rainfall 2023");
   });
 
   test("autosave stores edits without a click", async ({ page }) => {
     const url = await startSubmission(page, "Start an upload");
+    await openStep(page, "description", "Description");
     await page.getByLabel("Dataset title").fill("Autosaved title");
     await expect(page.getByText("Draft saved.")).toBeVisible({ timeout: 10_000 });
-    await page.goto(url);
+    await page.goto(`${url}#description`);
     await expect(page.getByLabel("Dataset title")).toHaveValue("Autosaved title");
+  });
+
+  test("the steps show only what applies, and keep several sources and other platforms", async ({ page }) => {
+    const url = await startSubmission(page, "Start with a link");
+
+    // Data: another platform the dataset is published on.
+    await page.getByRole("button", { name: "Add a link" }).click();
+    await page
+      .getByRole("group", { name: "Link 1" })
+      .getByLabel("Link", { exact: true })
+      .fill("https://www.kaggle.com/datasets/example/lk-vegetable-prices");
+    await page.getByRole("group", { name: "Link 1" }).getByLabel("Name (optional)").fill("Kaggle");
+    await expect(page.getByText("Recognised as kaggle.com.")).toBeVisible();
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    // Description.
+    await expect(page.getByRole("heading", { level: 2, name: "Description", exact: true })).toBeVisible();
+    await page.getByLabel("Dataset title").fill("Vegetable wholesale prices");
+    await page.getByLabel("Short summary").fill("Weekly wholesale prices of vegetables at the main economic centres.");
+    await page
+      .getByLabel("Description")
+      .fill("Weekly wholesale prices of common vegetables recorded at Sri Lanka's dedicated economic centres.");
+    await page.getByLabel(/^Category/).selectOption({ index: 1 });
+    await page.getByLabel("Keywords").fill("prices, vegetables");
+    await expect(page.getByRole("button", { name: "Remove keyword vegetables" })).toBeVisible();
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    // Licence: details appear only for a licence that is not listed.
+    await expect(page.getByRole("heading", { level: 2, name: "Licence", exact: true })).toBeVisible();
+    const licence = page.getByLabel("Licence", { exact: false }).first();
+    await licence.selectOption("CC-BY-4.0");
+    await expect(page.getByLabel("Licence name")).toBeHidden();
+    await expect(page.getByLabel("Notes on reuse or redistribution")).toBeHidden();
+    await licence.selectOption("custom");
+    await expect(page.getByLabel("Licence name")).toBeVisible();
+    await licence.selectOption("unknown");
+    await expect(page.getByLabel("Licence name")).toBeHidden();
+    await expect(page.getByLabel("Notes on reuse or redistribution")).toBeVisible();
+    await licence.selectOption("CC-BY-4.0");
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    // Sources: a name and a link each, as many as needed.
+    await expect(page.getByRole("heading", { level: 2, name: "Sources", exact: true })).toBeVisible();
+    const sources = page.getByRole("group", { name: /^Source \d$/ });
+    await sources.nth(0).getByLabel("Source name").fill("Hector Kobbekaduwa Agrarian Research and Training Institute");
+    await sources.nth(0).getByLabel("Link").fill("https://www.harti.gov.lk/index.php/en/market-information");
+    await page.getByRole("button", { name: "Add another source" }).click();
+    await sources.nth(1).getByLabel("Source name").fill("Department of Agriculture");
+    await sources.nth(1).getByLabel("Link").fill("https://doa.gov.lk/");
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    // Coverage is optional; the review lists what is still needed.
+    await expect(page.getByRole("heading", { level: 2, name: /Coverage and method/ })).toBeVisible();
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Review and submit" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Repository or dataset page URL" })).toBeVisible();
+    await expect(page.getByText("Department of Agriculture — https://doa.gov.lk/")).toBeVisible();
+    await expectNoA11yViolations(page);
+
+    // Everything was saved on the way.
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByText("Draft saved.")).toBeVisible();
+    await page.goto(`${url}#sources`);
+    await expect(page.getByRole("group", { name: /^Source \d$/ })).toHaveCount(2);
+    await expect(page.getByRole("group", { name: "Source 2" }).getByLabel("Source name")).toHaveValue("Department of Agriculture");
+    await openStep(page, "data", "Data");
+    await expect(page.getByRole("group", { name: "Link 1" }).getByLabel("Name (optional)")).toHaveValue("Kaggle");
+    await openStep(page, "licence", "Licence");
+    await expect(page.getByLabel("Licence", { exact: false }).first()).toHaveValue("CC-BY-4.0");
   });
 
   test("a government source suggestion can be drafted", async ({ page }) => {
@@ -76,6 +166,7 @@ test.describe("submitting", () => {
     for (const path of ["/dashboard", "/dashboard/submissions", "/dashboard/datasets", "/dashboard/profile"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page).toHaveTitle(/.+/); // the title can stream in after the heading
       await expectNoA11yViolations(page);
     }
     await page.goto("/dashboard/submissions");
@@ -87,6 +178,7 @@ test.describe("submitting", () => {
   test("another contributor cannot open the submission", async ({ page, browser }) => {
     const url = await startSubmission(page, "Start an upload");
     const secret = `Private draft ${Date.now()}`;
+    await openStep(page, "description", "Description");
     await page.getByLabel("Dataset title").fill(secret);
     await page.getByRole("button", { name: "Save draft" }).click();
     await expect(page.getByText("Draft saved.")).toBeVisible();
@@ -130,8 +222,10 @@ test.describe("submitting", () => {
     await page.getByRole("textbox", { name: /Repository or dataset page URL/ }).fill("https://zenodo.org/records/10337741");
     await page.getByRole("button", { name: "Retrieve metadata" }).click();
     await expect(page.getByText(/Metadata retrieved from/)).toBeVisible({ timeout: 60_000 });
+    await openStep(page, "description", "Description");
     await expect(page.getByLabel("Dataset title")).not.toHaveValue("");
     // A licence is never chosen automatically.
+    await openStep(page, "licence", "Licence");
     await expect(page.getByLabel("Licence", { exact: false }).first()).toHaveValue("");
   });
 });

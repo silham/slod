@@ -13,6 +13,8 @@ import {
 } from "@/server/modules/contributions/service";
 import { REVIEW_CHECKLIST, SUGGESTION_CHECKLIST } from "@/server/modules/review/checklist";
 import { decide, startReview } from "@/server/modules/review/decide";
+import { NextRequest } from "next/server";
+import { GET as outbound } from "@/app/api/out/[kind]/[id]/route";
 import { getReviewSubmission, listReviewQueue } from "@/server/modules/review/queue";
 
 /**
@@ -28,6 +30,7 @@ let carol: NonNullable<Actor>; // second contributor
 let rita: NonNullable<Actor>; // reviewer
 let eddie: NonNullable<Actor>; // editor: may publish
 let dave: NonNullable<Actor>; // third contributor (keeps each user under the daily submit limit)
+let lena: NonNullable<Actor>; // fourth contributor: several sources and other platforms
 let categoryId: string;
 let publicSourceId: string;
 
@@ -84,12 +87,13 @@ async function submittedRepo(who: NonNullable<Actor>, over: Record<string, unkno
 }
 
 beforeAll(async () => {
-  [alice, carol, rita, eddie, dave] = await Promise.all([
+  [alice, carol, rita, eddie, dave, lena] = await Promise.all([
     makeUser("alice", "contributor"),
     makeUser("carol", "contributor"),
     makeUser("rita", "reviewer"),
     makeUser("eddie", "editor"),
     makeUser("dave", "contributor"),
+    makeUser("lena", "contributor"),
   ]);
   const category = await db.category.findFirst({ where: { parentId: null, isActive: true }, select: { id: true } });
   const source = await db.source.findFirst({ where: { isPublic: true }, select: { id: true } });
@@ -99,7 +103,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  const userIds = [alice, carol, rita, eddie, dave].filter(Boolean).map((u) => u.userId);
+  const userIds = [alice, carol, rita, eddie, dave, lena].filter(Boolean).map((u) => u.userId);
   const datasets = await db.dataset.findMany({ where: { contributor: { userId: { in: userIds } } }, select: { id: true } });
   const subs = await db.submission.findMany({
     where: { submitterId: { in: userIds } },
@@ -530,5 +534,114 @@ describe("edge paths", () => {
     expect(after.suggestedPublicationId).toBe(before.suggestedPublicationId);
     expect(await db.source.count({ where: { name: `${TAG} Fisheries Office` } })).toBe(1);
     expect(await db.publication.count({ where: { title: `${TAG} Fisheries Bulletin` } })).toBe(1);
+  });
+});
+
+describe("several sources and other platforms", () => {
+  const approve = (extra: Record<string, unknown> = {}) => ({
+    decision: "APPROVE",
+    publicNote: "Approved.",
+    checklist: allPassed(REVIEW_CHECKLIST),
+    verificationLevel: "COMMUNITY_SUBMITTED",
+    ...extra,
+  });
+  const follow = (id: string) =>
+    outbound(new NextRequest(`http://localhost/api/out/link/${id}`), { params: Promise.resolve({ kind: "link", id }) });
+
+  let datasetId: string;
+
+  it("each source given as a name and a link is resolved, and the other platforms are published with the dataset", async () => {
+    const id = await submittedRepo(lena, {
+      title: `${TAG} Vegetable wholesale prices`,
+      sources: [
+        { sourceId: publicSourceId, publicationUrl: `https://example.lk/${TAG}/prices.pdf` },
+        { name: `${TAG} HARTI`, publicationUrl: `https://harti.example.lk/${TAG}/weekly` },
+        { name: `${TAG} Department of Agriculture`, publicationUrl: `https://doa.example.lk/${TAG}/costs` },
+      ],
+      links: [
+        { url: "https://www.kaggle.com/datasets/example/lk-vegetable-prices", label: "Kaggle" },
+        { url: "https://huggingface.co/datasets/example/lk-vegetable-prices" },
+      ],
+    });
+
+    const view = await getReviewSubmission(rita, id);
+    expect(view?.resolution.map((r) => [r.index, r.needsSource, r.needsPublicationType])).toEqual([
+      [0, false, true],
+      [1, true, true],
+      [2, true, true],
+    ]);
+
+    const res = await decide(
+      eddie,
+      id,
+      approve({
+        sources: [
+          { index: 0, publicationType: "STATISTICAL_BULLETIN" },
+          { index: 1, newSource: { name: `${TAG} HARTI`, institutionType: "RESEARCH_INSTITUTE" }, publicationType: "WEB_PAGE" },
+          {
+            index: 2,
+            newSource: { name: `${TAG} Department of Agriculture`, institutionType: "GOVERNMENT_DEPARTMENT" },
+            publicationType: "SURVEY_REPORT",
+          },
+        ],
+      }),
+    );
+    expect(res).toMatchObject({ ok: true });
+    const d = await db.dataset.findUniqueOrThrow({
+      where: { slug: (res as { datasetSlug: string }).datasetSlug },
+      include: { sources: { include: { publication: true } }, links: { orderBy: { sortOrder: "asc" } } },
+    });
+    datasetId = d.id;
+    // The public record keeps the contributor's order: the first source is named as publisher.
+    const shown = await getPublishedDataset(d.slug);
+    expect(shown?.sources.map((x) => x.publication?.url)).toEqual([
+      `https://example.lk/${TAG}/prices.pdf`,
+      `https://harti.example.lk/${TAG}/weekly`,
+      `https://doa.example.lk/${TAG}/costs`,
+    ]);
+    expect(d.links.map((l) => [l.url, l.hostingProvider, l.label])).toEqual([
+      ["https://www.kaggle.com/datasets/example/lk-vegetable-prices", "HTTP", "Kaggle"],
+      ["https://huggingface.co/datasets/example/lk-vegetable-prices", "HUGGING_FACE", null],
+    ]);
+    const audit = await db.auditLog.findFirstOrThrow({ where: { entityId: d.id, action: "dataset.publish" } });
+    expect(audit.after).toMatchObject({ links: 2 });
+
+    // The public record and the outbound link counter both see them.
+    expect((await getPublishedDataset(d.slug))?.links).toHaveLength(2);
+    const out = await follow(d.links[0]!.id);
+    expect(out.status).toBe(302);
+    expect(out.headers.get("location")).toBe("https://www.kaggle.com/datasets/example/lk-vegetable-prices");
+  });
+
+  it("an update starts from the live links, and its approval replaces them", async () => {
+    const { id } = (await createUpdateSubmission(lena, datasetId)) as { id: string };
+    const draft = (await getOwnSubmission(lena, id))?.proposedMetadata as { links?: { url: string }[] };
+    expect(draft.links?.map((l) => l.url)).toEqual([
+      "https://www.kaggle.com/datasets/example/lk-vegetable-prices",
+      "https://huggingface.co/datasets/example/lk-vegetable-prices",
+    ]);
+    const current = draft as Record<string, unknown>;
+    expect(
+      await saveDatasetDraft(lena, id, { ...current, links: [{ url: "https://zenodo.org/records/4242", label: "Archive copy" }] }),
+    ).toEqual({ ok: true });
+    expect(await submitSubmission(lena, id)).toEqual({ ok: true });
+    expect(await decide(eddie, id, approve({ verificationLevel: undefined }))).toMatchObject({ ok: true });
+    const links = await db.datasetLink.findMany({ where: { datasetId } });
+    expect(links.map((l) => [l.url, l.hostingProvider, l.label])).toEqual([["https://zenodo.org/records/4242", "ZENODO", "Archive copy"]]);
+  });
+
+  it("a link is not followed once its dataset is archived", async () => {
+    const link = await db.datasetLink.findFirstOrThrow({ where: { datasetId } });
+    await db.dataset.update({ where: { id: datasetId }, data: { publicationStatus: "ARCHIVED", archivedAt: new Date() } });
+    expect((await follow(link.id)).status).toBe(404);
+  });
+
+  it("refuses an extra link that repeats the dataset's main link", async () => {
+    const { id } = (await createSubmission(lena, "EXTERNAL_REPOSITORY")) as { id: string };
+    expect(
+      await saveDatasetDraft(lena, id, proposal({ title: `${TAG} Repeated link`, links: [{ url: "https://zenodo.org/records/777" }] })),
+    ).toEqual({ ok: true });
+    await db.submission.update({ where: { id }, data: { repositoryUrl: "https://zenodo.org/records/777/" } });
+    expect(await submitSubmission(lena, id)).toEqual({ ok: false, errors: { "links.0.url": "duplicateLink" } });
   });
 });

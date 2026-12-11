@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import type { HostingProvider, VerificationLevel } from "@/generated/prisma/enums";
 import type { Tx } from "@/server/db";
+import { guessProviderOf } from "@/lib/hosting";
 import { siteUrl } from "@/lib/site";
 import { recordAudit } from "@/server/lib/audit";
 import { queueValidationRun } from "@/server/modules/administration/quality";
@@ -153,6 +154,16 @@ export async function resolveSources(tx: Tx, refs: SourceRef[], resolutions: Sou
   return out;
 }
 
+/**
+ * Rows written in one statement share a default `createdAt`, so their order
+ * would be arbitrary. The first source is shown first and named as publisher,
+ * so keep the contributor's order.
+ */
+function inOrder<T>(rows: T[]) {
+  const start = Date.now();
+  return rows.map((row, i) => ({ ...row, createdAt: new Date(start + i) }));
+}
+
 // ── Dataset fields ───────────────────────────────────────────────────────────
 
 const date = (v: string | undefined) => (v ? new Date(`${v}T00:00:00Z`) : null);
@@ -280,6 +291,16 @@ export function repositoryDistributions(
   return out;
 }
 
+/** The other places the dataset is published. The URLs were checked when the proposal was submitted. */
+export function platformLinks(p: DatasetProposal): Prisma.DatasetLinkCreateManyDatasetInput[] {
+  return p.links.map((l, i) => ({
+    url: l.url,
+    label: l.label ?? null,
+    hostingProvider: guessProviderOf(l.url) ?? "HTTP",
+    sortOrder: i,
+  }));
+}
+
 // ── Approval ─────────────────────────────────────────────────────────────────
 
 export type ApprovalContext = {
@@ -328,6 +349,7 @@ export async function approveNewDataset(ctx: ApprovalContext): Promise<{ dataset
       ? repositoryDistributions(s.retrievedMetadata, s.repositoryUrl, provider)
       : [];
   const preview = hosted ? samplePreviewFromReports(s.files.map((f) => f.report)) : null;
+  const links = platformLinks(p);
 
   const dataset = await tx.dataset.create({
     data: {
@@ -343,7 +365,8 @@ export async function approveNewDataset(ctx: ApprovalContext): Promise<{ dataset
       repositoryUrl: hosted ? null : s.repositoryUrl,
       repositoryExternalId: hosted || !inspected(s) ? null : externalId(s.retrievedMetadata),
       distributions: { createMany: { data: distributions } },
-      sources: { createMany: { data: sources } },
+      sources: { createMany: { data: inOrder(sources) } },
+      links: { createMany: { data: links } },
     },
     select: { id: true },
   });
@@ -366,7 +389,14 @@ export async function approveNewDataset(ctx: ApprovalContext): Promise<{ dataset
     action: "dataset.publish",
     entityType: "dataset",
     entityId: dataset.id,
-    after: { slug, version: "1.0.0", verificationLevel: ctx.level, submissionId: s.id, distributions: distributions.length },
+    after: {
+      slug,
+      version: "1.0.0",
+      verificationLevel: ctx.level,
+      submissionId: s.id,
+      distributions: distributions.length,
+      links: links.length,
+    },
   });
   // Automated checks start as soon as the record is public (§8.2); the worker fills in the run.
   await queueValidationRun(tx, dataset.id, "1.0.0", ctx.reviewerId);
@@ -419,7 +449,7 @@ export async function approveDatasetUpdate(ctx: ApprovalContext & { datasetId: s
     }
   }
   if (wanted.size) {
-    await tx.datasetSource.createMany({ data: [...wanted.values()].map((x) => ({ ...x, datasetId: current.id })) });
+    await tx.datasetSource.createMany({ data: inOrder([...wanted.values()]).map((x) => ({ ...x, datasetId: current.id })) });
   }
 
   const repositoryChanged = s.type === "EXTERNAL_REPOSITORY" && Boolean(s.repositoryUrl) && s.repositoryUrl !== current.repositoryUrl;
@@ -440,6 +470,11 @@ export async function approveDatasetUpdate(ctx: ApprovalContext & { datasetId: s
       data: uploadedDistributions(s.files, nextOrder).map((d) => ({ ...d, datasetId: current.id })),
     });
   }
+
+  // Links have no hidden state (unlike sources), so the proposal's list replaces the old one.
+  const links = platformLinks(p);
+  await tx.datasetLink.deleteMany({ where: { datasetId: current.id } });
+  if (links.length) await tx.datasetLink.createMany({ data: links.map((l) => ({ ...l, datasetId: current.id })) });
 
   const version = nextMinorVersion(current.version);
   const before = { version: current.version, verificationLevel: current.verificationLevel, repositoryUrl: current.repositoryUrl };
@@ -492,6 +527,7 @@ export async function approveDatasetUpdate(ctx: ApprovalContext & { datasetId: s
       repositoryUrl: repositoryChanged ? s.repositoryUrl : current.repositoryUrl,
       submissionId: s.id,
       addedFiles: s.files.length,
+      links: links.length,
       ...(repositoryChanged ? { replacedDistributions } : {}),
     },
   });
