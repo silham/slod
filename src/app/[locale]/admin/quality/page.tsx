@@ -44,7 +44,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pa
   if (runs.items.length === 0) return <EmptyState className="mt-6">{t("empty")}</EmptyState>;
   return (
     <div className="mt-6 space-y-6">
-      <ScrollRegion label={t("title")} className="rounded-xl border bg-card">
+      <ScrollRegion label={t("title")} className="rounded-md border bg-card">
         <table className="w-full text-left text-sm">
           <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
             <tr>

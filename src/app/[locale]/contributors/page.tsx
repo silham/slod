@@ -22,16 +22,16 @@ export default async function ContributorsPage({ params }: PageProps<"/[locale]/
   return (
     <>
       <PageHeader title={t("title")} description={t("description")} />
-      <div className="container-page py-10">
+      <div className="container-page py-8">
         {contributors.length === 0 ? (
           <EmptyState>{t("empty")}</EmptyState>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="divide-y border-y">
             {contributors.map((c) => (
-              <li key={c.username} className="flex gap-4 rounded-xl border bg-card p-5">
+              <li key={c.username} className="flex gap-4 py-4">
                 <ContributorAvatar name={c.displayName} image={c.image} />
                 <div className="min-w-0">
-                  <h2 className="font-semibold">
+                  <h2 className="heading-serif text-lg">
                     <Link href={`/contributors/${c.username}`} className="hover:underline">
                       {c.displayName}
                     </Link>

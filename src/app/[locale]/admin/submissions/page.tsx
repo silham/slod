@@ -4,6 +4,7 @@ import { getFormatter, getTranslations, setRequestLocale } from "next-intl/serve
 import { getPathname, Link } from "@/i18n/navigation";
 import { asLocale, type Locale } from "@/i18n/routing";
 import { Badge } from "@/components/ui/badge";
+import { SubmissionStatusBadge } from "@/components/dashboard/submission-status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/catalogue/empty-state";
 import { Pagination } from "@/components/catalogue/pagination";
@@ -23,9 +24,9 @@ export default async function ReviewQueuePage({ params, searchParams }: PageProp
   const t = await getTranslations({ locale, namespace: "Admin.queue" });
   return (
     <>
-      <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
+      <h1 className="heading-serif text-3xl">{t("title")}</h1>
       <p className="mt-2 text-muted-foreground">{t("intro")}</p>
-      <Suspense fallback={<div className="mt-8 h-64 animate-pulse rounded-xl bg-muted" aria-hidden="true" />}>
+      <Suspense fallback={<div className="mt-8 h-64 animate-pulse rounded-md bg-muted" aria-hidden="true" />}>
         <Body locale={locale} searchParams={searchParams} />
       </Suspense>
     </>
@@ -57,10 +58,10 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pa
 
   return (
     <div className="mt-6 space-y-6">
-      <form method="get" className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4">
+      <form method="get" className="flex flex-wrap items-end gap-3 rounded-md border bg-card p-4">
         <label className="text-sm">
           <span className="block font-medium">{t("filters.label")}</span>
-          <select name="filter" defaultValue={filter} className="mt-1 h-9 rounded-lg border bg-background px-2 text-sm">
+          <select name="filter" defaultValue={filter} className="mt-1 h-9 rounded-md border bg-background px-2 text-sm">
             {QUEUE_FILTERS.map((f) => (
               <option key={f} value={f}>
                 {t(`filters.${f}`)}
@@ -70,7 +71,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pa
         </label>
         <label className="text-sm">
           <span className="block font-medium">{t("type")}</span>
-          <select name="type" defaultValue={type ?? ""} className="mt-1 h-9 rounded-lg border bg-background px-2 text-sm">
+          <select name="type" defaultValue={type ?? ""} className="mt-1 h-9 rounded-md border bg-background px-2 text-sm">
             <option value="">{t("anyType")}</option>
             {TYPES.map((ty) => (
               <option key={ty} value={ty}>
@@ -90,7 +91,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pa
       {queue.items.length === 0 ? (
         <EmptyState>{t("empty")}</EmptyState>
       ) : (
-        <ul className="divide-y rounded-xl border bg-card">
+        <ul className="divide-y rounded-md border bg-card">
           {queue.items.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div className="min-w-0">
@@ -106,9 +107,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pa
               </div>
               <div className="flex items-center gap-2">
                 {s.mine ? <Badge variant="outline">{t("yours")}</Badge> : null}
-                <Badge variant={s.status === "NEEDS_CHANGES" ? "warning" : s.status === "APPROVED" ? "primary" : "muted"}>
-                  {enums(`SubmissionStatus.${s.status}`)}
-                </Badge>
+                <SubmissionStatusBadge status={s.status} />
               </div>
             </li>
           ))}

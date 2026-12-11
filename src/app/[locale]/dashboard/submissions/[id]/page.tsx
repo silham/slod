@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { IMAGE_HEIGHT, IMAGE_WIDTH, storedImageSrc } from "@/lib/images";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -5,7 +7,8 @@ import { getFormatter, getTranslations, setRequestLocale } from "next-intl/serve
 import { getPathname, Link } from "@/i18n/navigation";
 import { asLocale, type Locale } from "@/i18n/routing";
 import { codeText, hasCode } from "@/i18n/codes";
-import { Badge } from "@/components/ui/badge";
+import { SubmissionStatusBadge } from "@/components/dashboard/submission-status-badge";
+import { SubmissionProgress } from "@/components/dashboard/submission-progress";
 import { buttonVariants } from "@/components/ui/button";
 import { requirePageAccess } from "@/server/authz";
 import { getOwnSubmission, getSubmissionTimeline, submissionTitle } from "@/server/modules/contributions/service";
@@ -38,7 +41,7 @@ export default async function SubmissionDetailPage({ params, searchParams }: Pag
   const locale = asLocale(raw);
   setRequestLocale(locale);
   return (
-    <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-muted" aria-hidden="true" />}>
+    <Suspense fallback={<div className="h-64 animate-pulse rounded-md bg-muted" aria-hidden="true" />}>
       <Detail locale={locale} id={id} searchParams={searchParams} />
     </Suspense>
   );
@@ -97,22 +100,26 @@ async function Detail({
               {enums(`SubmissionType.${submission.type}`)}
               {submission.kind === "UPDATE" ? ` · ${enums("SubmissionKind.UPDATE")}` : ""}
             </p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+            <h1 className="heading-serif mt-1 text-2xl sm:text-3xl">{title}</h1>
           </div>
-          <Badge variant={submission.status === "NEEDS_CHANGES" ? "warning" : submission.status === "APPROVED" ? "primary" : "muted"}>
-            {enums(`SubmissionStatus.${submission.status}`)}
-          </Badge>
+          <SubmissionStatusBadge status={submission.status} />
         </div>
       </div>
 
+      <SubmissionProgress
+        status={submission.status}
+        inspectionStatus={submission.repositoryUrl ? submission.inspectionStatus : null}
+        fileStatuses={submission.files.map((f) => f.status)}
+      />
+
       {submitted === "1" && submission.status === "SUBMITTED" ? (
-        <p role="status" className="rounded-lg bg-primary/10 p-4 text-sm text-primary">
+        <p role="status" className="rounded-md border border-primary/30 bg-secondary p-4 text-sm text-secondary-foreground">
           {submitT("submitted")}
         </p>
       ) : null}
 
       {submission.decisionNote ? (
-        <div role="note" className="rounded-lg bg-warning-surface p-4 text-sm text-warning">
+        <div role="note" className="rounded-md border border-warning/30 bg-warning-surface p-4 text-sm text-warning">
           <p className="font-medium">{t("submission.noteFromReviewer")}</p>
           <p className="mt-1 whitespace-pre-line">{submission.decisionNote}</p>
         </div>
@@ -132,13 +139,13 @@ async function Detail({
       </div>
 
       <section aria-labelledby="timeline-heading">
-        <h2 id="timeline-heading" className="text-lg font-semibold">
+        <h2 id="timeline-heading" className="heading-serif border-b pb-2 text-xl">
           {t("submission.timeline")}
         </h2>
         <ol className="mt-4 space-y-3 border-l pl-5">
           {timeline.map((e, i) => (
             <li key={`${e.event}-${i}`} className="relative text-sm">
-              <span className="absolute top-1.5 -left-[1.42rem] size-2.5 rounded-full bg-primary" aria-hidden="true" />
+              <span className="absolute top-1.5 -left-[1.42rem] size-2.5 rounded-full border-2 border-card bg-primary" aria-hidden="true" />
               <p className="font-medium">{t(`submission.events.${e.event}`)}</p>
               <p className="text-muted-foreground">
                 <time dateTime={e.at.toISOString()}>{format.dateTime(e.at, { dateStyle: "medium", timeStyle: "short" })}</time>
@@ -149,9 +156,22 @@ async function Detail({
       </section>
 
       <section aria-labelledby="proposal-heading" className="space-y-4">
-        <h2 id="proposal-heading" className="text-lg font-semibold">
+        <h2 id="proposal-heading" className="heading-serif border-b pb-2 text-xl">
           {t("submission.proposal")}
         </h2>
+        {submission.imageKey ? (
+          <figure className="max-w-xs space-y-1">
+            <Image
+              src={storedImageSrc(submission.imageKey)}
+              alt=""
+              width={IMAGE_WIDTH}
+              height={IMAGE_HEIGHT}
+              unoptimized
+              className="aspect-video w-full rounded-md border bg-muted object-cover"
+            />
+            <figcaption className="text-xs text-muted-foreground">{submitT("image.proposed")}</figcaption>
+          </figure>
+        ) : null}
         {submission.repositoryUrl ? (
           <p className="text-sm">
             <span className="font-medium">{t("submission.repository")}: </span>
@@ -161,7 +181,7 @@ async function Detail({
         {summary.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("submission.noProposal")}</p>
         ) : (
-          <dl className="grid gap-x-6 gap-y-3 rounded-xl border bg-card p-5 text-sm sm:grid-cols-[12rem_1fr]">
+          <dl className="grid gap-x-6 gap-y-3 rounded-md border bg-card p-5 text-sm sm:grid-cols-[12rem_1fr]">
             {summary.map((row) => (
               <div key={row.key} className="contents">
                 <dt className="font-medium text-muted-foreground">{codeText(fieldsT, row.key, "title")}</dt>
@@ -173,7 +193,7 @@ async function Detail({
         {submission.files.length > 0 ? (
           <div>
             <h3 className="text-sm font-semibold">{t("submission.files")}</h3>
-            <ul className="mt-2 divide-y rounded-xl border bg-card text-sm">
+            <ul className="mt-2 divide-y rounded-md border bg-card text-sm">
               {submission.files.map((f) => (
                 <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
                   <span className="truncate">{f.originalName}</span>

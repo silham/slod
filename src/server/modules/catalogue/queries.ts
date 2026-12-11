@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { Prisma } from "@/generated/prisma/client";
+import { datasetImageSrc } from "@/lib/images";
 import { db } from "@/server/db";
 import {
   contributorVisibilitySelect,
@@ -30,7 +31,8 @@ export const datasetCardSelect = {
   verificationLevel: true,
   publishedAt: true,
   updatedAt: true,
-  category: { select: { slug: true, name: true } },
+  imageKey: true,
+  category: { select: { slug: true, name: true, imageKey: true } },
   contributor: { select: { username: true, displayName: true, ...contributorVisibilitySelect } },
   sources: {
     where: { source: publicSourceWhere },
@@ -43,15 +45,20 @@ export const datasetCardSelect = {
 
 type RawCard = Prisma.DatasetGetPayload<{ select: typeof datasetCardSelect }>;
 
-export type DatasetCard = Omit<RawCard, "sources" | "distributions"> & {
+export type DatasetCard = Omit<RawCard, "sources" | "distributions" | "imageKey" | "category"> & {
+  category: { slug: string; name: string };
+  /** Preview image URL: the dataset's own, its category's, or a built-in default. */
+  image: string;
   source: { slug: string; name: string; acronym: string | null } | null;
   formats: string[];
 };
 
 export function toCard(raw: RawCard): DatasetCard {
-  const { sources, distributions, ...rest } = raw;
+  const { sources, distributions, imageKey, category, ...rest } = raw;
   return {
     ...rest,
+    category: { slug: category.slug, name: category.name },
+    image: datasetImageSrc(raw.id, imageKey, category.imageKey),
     source: sources[0]?.source ?? null,
     formats: [...new Set(distributions.map((d) => d.format.toUpperCase()))],
   };
@@ -117,14 +124,18 @@ export async function getRecentDatasets(order: "published" | "updated", limit = 
   return rows.map(toCard);
 }
 
-export async function getFeaturedSources(limit = 6) {
+/**
+ * Sources for the homepage directory: featured institutions first, then the
+ * rest alphabetically. Counts are published datasets only.
+ */
+export async function getHomeSources(limit = 8) {
   "use cache";
   cacheLife("minutes");
   cacheTag(CATALOGUE_TAG);
 
   return db.source.findMany({
-    where: { ...publicSourceWhere, isFeatured: true },
-    orderBy: { name: "asc" },
+    where: publicSourceWhere,
+    orderBy: [{ isFeatured: "desc" }, { name: "asc" }],
     take: limit,
     select: {
       slug: true,
@@ -136,24 +147,29 @@ export async function getFeaturedSources(limit = 6) {
   });
 }
 
-export async function getContributorHighlights(limit = 4) {
+/**
+ * Topics to browse by: the tags used by the most published datasets. Ranked by
+ * how many published records carry them, never by usage, so they are not
+ * presented as "popular".
+ */
+export async function getTopicTags(limit = 8) {
   "use cache";
   cacheLife("minutes");
   cacheTag(CATALOGUE_TAG);
 
-  const rows = await db.contributorProfile.findMany({
-    where: { ...publicContributorWhere, datasets: { some: publishedDatasetWhere } },
-    orderBy: { datasets: { _count: "desc" } },
-    take: limit,
-    select: {
-      username: true,
-      displayName: true,
-      bio: true,
-      user: { select: { image: true } },
-      _count: { select: { datasets: { where: publishedDatasetWhere } } },
-    },
+  const where = { datasets: { some: { dataset: publishedDatasetWhere } } } satisfies Prisma.TagWhereInput;
+  const rows = await db.tag.findMany({
+    where,
+    orderBy: [{ datasets: { _count: "desc" } }, { name: "asc" }],
+    // Ordering counts every link; re-rank on the published count below.
+    take: limit * 3,
+    select: { slug: true, name: true, _count: { select: { datasets: { where: { dataset: publishedDatasetWhere } } } } },
   });
-  return rows.map(({ user, _count, ...p }) => ({ ...p, image: user.image, datasetCount: _count.datasets }));
+  return rows
+    .map(({ _count, ...t }) => ({ ...t, datasetCount: _count.datasets }))
+    .filter((t) => t.datasetCount > 0)
+    .sort((x, y) => y.datasetCount - x.datasetCount || x.name.localeCompare(y.name))
+    .slice(0, limit);
 }
 
 // ── Categories ──────────────────────────────────────────────────────────────
@@ -575,6 +591,21 @@ export async function getPublishedDataset(slug: string): Promise<DatasetDetail |
       return { ...link, publication: { title, url, publicationYear, publicationType, documentFormat } };
     }),
   };
+}
+
+/** Other published datasets in the same category, newest first. */
+export async function getRelatedDatasets(datasetId: string, categorySlug: string, limit = 4): Promise<DatasetCard[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOGUE_TAG);
+
+  const rows = await db.dataset.findMany({
+    where: { ...publishedDatasetWhere, category: { slug: categorySlug }, id: { not: datasetId } },
+    orderBy: { publishedAt: "desc" },
+    take: limit,
+    select: datasetCardSelect,
+  });
+  return rows.map(toCard);
 }
 
 /** Slugs to prerender at build time; a placeholder keeps Cache Components builds valid on an empty DB. */

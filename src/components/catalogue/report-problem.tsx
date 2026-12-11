@@ -37,7 +37,7 @@ export function ReportProblem({ datasetId }: { datasetId: string }) {
   }
   if (state.status === "sent") {
     return (
-      <p role="status" className="mt-2 rounded-lg bg-muted p-3 text-sm">
+      <p role="status" className="mt-2 rounded-md bg-muted p-3 text-sm">
         {t("sent")}
       </p>
     );
@@ -46,7 +46,7 @@ export function ReportProblem({ datasetId }: { datasetId: string }) {
   const general = state.errors ? (Object.entries(state.errors).find(([k]) => k !== "type" && k !== "description")?.[1] ?? null) : null;
 
   return (
-    <form action={action} className="mt-2 space-y-3 rounded-lg border p-3 text-sm">
+    <form action={action} className="mt-2 space-y-3 rounded-md border p-3 text-sm">
       <p className="text-muted-foreground">{t("intro")}</p>
       <input type="hidden" name="datasetId" value={datasetId} />
       <label className="block">

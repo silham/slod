@@ -24,7 +24,7 @@ export function ContentPageView({
       <div className="container-page grid gap-10 py-10 lg:grid-cols-[minmax(0,48rem)_1fr]">
         <article>
           {notice ? (
-            <p role="note" className="mb-8 rounded-lg bg-warning-surface p-4 text-sm text-warning">
+            <p role="note" className="mb-8 rounded-md border border-warning/30 bg-warning-surface p-4 text-sm text-warning">
               {notice}
             </p>
           ) : null}

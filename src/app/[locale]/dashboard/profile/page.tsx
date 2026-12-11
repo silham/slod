@@ -19,9 +19,9 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/dashb
   const t = await getTranslations({ locale, namespace: "Dashboard.profile" });
   return (
     <>
-      <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
+      <h1 className="heading-serif text-3xl">{t("title")}</h1>
       <p className="mt-2 max-w-2xl text-muted-foreground">{t("intro")}</p>
-      <Suspense fallback={<div className="mt-6 h-96 animate-pulse rounded-xl bg-muted" aria-hidden="true" />}>
+      <Suspense fallback={<div className="mt-6 h-96 animate-pulse rounded-md bg-muted" aria-hidden="true" />}>
         <Body locale={locale} />
       </Suspense>
     </>

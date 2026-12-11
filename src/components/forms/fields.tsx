@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  */
 
 const control =
-  "mt-1 block w-full rounded-lg border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive";
+  "mt-1 block w-full rounded-md border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive";
 
 type Common = {
   name: string;
@@ -202,8 +202,8 @@ export function CheckboxField({
 
 export function Fieldset({ legend, children, className }: { legend: string; children: React.ReactNode; className?: string }) {
   return (
-    <fieldset className={cn("space-y-4 rounded-xl border bg-card p-5", className)}>
-      <legend className="px-1 text-base font-semibold">{legend}</legend>
+    <fieldset className={cn("space-y-4 rounded-md border bg-card p-5", className)}>
+      <legend className="heading-serif px-1 text-lg">{legend}</legend>
       {children}
     </fieldset>
   );

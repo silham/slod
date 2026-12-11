@@ -20,20 +20,20 @@ export function SiteFooter() {
       ],
     },
     {
+      heading: t("about"),
+      links: [
+        { href: "/about", label: tNav("about") },
+        { href: "/methodology", label: t("methodology") },
+        { href: "/policies/review", label: t("reviewPolicy") },
+        { href: "/developers", label: t("developers") },
+      ],
+    },
+    {
       heading: t("contribute"),
       links: [
         { href: "/contribute", label: tNav("contribute") },
         { href: "/policies/submission-guidelines", label: t("submissionGuidelines") },
         { href: "/policies/contributor-guidelines", label: t("contributorGuidelines") },
-        { href: "/policies/review", label: t("reviewPolicy") },
-      ],
-    },
-    {
-      heading: t("about"),
-      links: [
-        { href: "/about", label: tNav("about") },
-        { href: "/methodology", label: t("methodology") },
-        { href: "/developers", label: t("developers") },
       ],
     },
     {
@@ -49,15 +49,15 @@ export function SiteFooter() {
   ];
 
   return (
-    <footer className="mt-16 border-t bg-card">
+    <footer className="rule-gold mt-16 bg-brand text-brand-foreground">
       <div className="container-page py-12">
-        <div className="grid gap-10 md:grid-cols-[1.4fr_repeat(4,1fr)]">
+        <div className="grid gap-10 md:grid-cols-[1.5fr_repeat(4,1fr)]">
           <div className="space-y-3">
-            <div className="flex items-center gap-2 font-semibold">
-              <Logo className="size-7" />
-              <span>{tMeta("siteFullName")}</span>
+            <div className="flex items-center gap-3">
+              <Logo className="size-8" inverse />
+              <span className="heading-serif text-lg">{tMeta("siteFullName")}</span>
             </div>
-            <p className="max-w-xs text-sm text-muted-foreground">{tCommon("independenceNotice")}</p>
+            <p className="max-w-xs text-sm text-brand-muted">{t("tagline")}</p>
           </div>
           {columns.map((col) => (
             <nav key={col.heading} aria-label={col.heading}>
@@ -65,7 +65,7 @@ export function SiteFooter() {
               <ul className="mt-3 space-y-2">
                 {col.links.map((link) => (
                   <li key={link.href}>
-                    <Link href={link.href} className="text-sm text-muted-foreground hover:text-foreground hover:underline">
+                    <Link href={link.href} className="text-sm text-brand-muted hover:text-brand-foreground hover:underline">
                       {link.label}
                     </Link>
                   </li>
@@ -74,9 +74,12 @@ export function SiteFooter() {
             </nav>
           ))}
         </div>
-        <p className="mt-10 border-t pt-6 text-xs text-muted-foreground">
-          <CurrentYear render={(year) => t("copyright", { year })} />
-        </p>
+        <div className="mt-10 space-y-2 border-t border-brand-foreground/15 pt-6 text-xs text-brand-muted">
+          <p className="max-w-3xl text-sm text-brand-foreground">{tCommon("independenceNotice")}</p>
+          <p>
+            <CurrentYear render={(year) => t("copyright", { year })} />
+          </p>
+        </div>
       </div>
     </footer>
   );

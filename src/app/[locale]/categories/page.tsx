@@ -20,31 +20,32 @@ export default async function CategoriesPage({ params }: PageProps<"/[locale]/ca
   return (
     <>
       <PageHeader title={t("title")} description={t("description")} />
-      <div className="container-page py-10">
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="container-page py-8">
+        <ul className="divide-y border-y">
           {categories.map((c) => (
-            <li key={c.slug} className="flex flex-col rounded-xl border bg-card p-5">
-              <h2 className="text-lg font-semibold">
-                <Link href={`/categories/${c.slug}`} className="hover:underline">
+            <li key={c.slug} className="grid gap-x-8 gap-y-1 py-5 md:grid-cols-[16rem_1fr_auto]">
+              <h2 className="heading-serif text-lg">
+                <Link href={`/categories/${c.slug}`} className="hover:text-primary hover:underline">
                   {c.name}
                 </Link>
               </h2>
-              <p className="mt-1 text-sm text-muted-foreground">{tCommon("datasetsCount", { count: c.datasetCount })}</p>
-              {c.description ? <p className="mt-3 text-sm">{c.description}</p> : null}
-              {c.children.length > 0 ? (
-                <div className="mt-4">
-                  <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("subcategories")}</h3>
-                  <ul className="mt-2 flex flex-wrap gap-2 text-sm">
-                    {c.children.map((child) => (
-                      <li key={child.slug}>
-                        <Link href={`/categories/${child.slug}`} className="rounded-full border px-3 py-1 hover:bg-muted">
+              <div className="min-w-0 text-sm">
+                {c.description ? <p className="text-muted-foreground">{c.description}</p> : null}
+                {c.children.length > 0 ? (
+                  <p className="mt-2">
+                    <span className="text-muted-foreground">{t("subcategories")}: </span>
+                    {c.children.map((child, i) => (
+                      <span key={child.slug}>
+                        {i > 0 ? ", " : null}
+                        <Link href={`/categories/${child.slug}`} className="text-primary hover:underline">
                           {child.name}
                         </Link>
-                      </li>
+                      </span>
                     ))}
-                  </ul>
-                </div>
-              ) : null}
+                  </p>
+                ) : null}
+              </div>
+              <p className="meta md:text-right">{tCommon("datasetsCount", { count: c.datasetCount })}</p>
             </li>
           ))}
         </ul>

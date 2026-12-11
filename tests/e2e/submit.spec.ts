@@ -22,7 +22,7 @@ async function startSubmission(page: Page, cta: string) {
 }
 
 async function upload(page: Page, name: string, body: string) {
-  await page.locator('input[type="file"]').setInputFiles({ name, mimeType: "text/csv", buffer: Buffer.from(body) });
+  await page.locator("#file-upload").setInputFiles({ name, mimeType: "text/csv", buffer: Buffer.from(body) });
   return page.getByRole("listitem").filter({ hasText: name });
 }
 

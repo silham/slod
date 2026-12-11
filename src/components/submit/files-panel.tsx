@@ -71,7 +71,7 @@ export function FilesPanel({ id, files, maxBytes }: { id: string; files: FileVie
   }
 
   return (
-    <section aria-labelledby="files-heading" className="space-y-4 rounded-xl border bg-card p-5">
+    <section aria-labelledby="files-heading" className="space-y-4 rounded-md border bg-card p-5">
       <div>
         <h2 id="files-heading" className="text-base font-semibold">
           {t("label")}
@@ -84,7 +84,7 @@ export function FilesPanel({ id, files, maxBytes }: { id: string; files: FileVie
       {files.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("none")}</p>
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y rounded-md border">
           {files.map((f) => {
             const summary = reportSummary(f.report);
             return (
@@ -121,7 +121,7 @@ export function FilesPanel({ id, files, maxBytes }: { id: string; files: FileVie
       <div aria-live="polite" className="space-y-2">
         {uploading ? <p className="text-sm text-muted-foreground">{t("uploading", { name: uploading })}</p> : null}
         {error ? (
-          <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+          <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
             {error}
           </p>
         ) : null}

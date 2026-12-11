@@ -7,6 +7,7 @@ import {
   createUpdateSubmission,
   deleteDraft,
   getOwnSubmission,
+  getOwnWorkspaceCounts,
   listOwnSubmissions,
   saveDatasetDraft,
   saveSuggestionDraft,
@@ -97,6 +98,14 @@ describe("ownership", () => {
     });
     expect(await deleteDraft(bob, id)).toEqual({ ok: false, errors: { _form: "notFound" } });
     expect((await listOwnSubmissions(bob)).map((s) => s.id)).not.toContain(id);
+  });
+
+  it("workspace counts only include the actor's own submissions", async () => {
+    const before = { alice: await getOwnWorkspaceCounts(alice), bob: await getOwnWorkspaceCounts(bob) };
+    await createSubmission(alice, "EXTERNAL_REPOSITORY");
+    expect((await getOwnWorkspaceCounts(alice)).drafts).toBe(before.alice.drafts + 1);
+    expect(await getOwnWorkspaceCounts(bob)).toEqual(before.bob);
+    expect(await getOwnWorkspaceCounts(null)).toEqual({ published: 0, inReview: 0, needsChanges: 0, drafts: 0 });
   });
 
   it("unverified and anonymous users cannot create submissions", async () => {

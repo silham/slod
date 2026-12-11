@@ -5,6 +5,8 @@ import { getFormatter, getTranslations, setRequestLocale } from "next-intl/serve
 import { getPathname, Link } from "@/i18n/navigation";
 import { asLocale, type Locale } from "@/i18n/routing";
 import { ActionNotice, inputClass, one, Panel, Skeleton } from "@/components/admin/admin-ui";
+import { ImageField } from "@/components/images/image-field";
+import { datasetImageSrc } from "@/lib/images";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { can, requirePageAccess } from "@/server/authz";
@@ -70,7 +72,7 @@ async function Detail({
         </Link>
         <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight break-words sm:text-3xl">{d.title}</h1>
+            <h1 className="heading-serif text-2xl break-words sm:text-3xl">{d.title}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {d.slug} · {t("datasets.version", { version: d.version })} · {t("datasets.by", { name: d.contributor.displayName })} ·{" "}
               {t("datasets.detail.issues", { count: d._count.issues })}
@@ -103,6 +105,22 @@ async function Detail({
         ) : null}
       </div>
       <p className="text-sm text-muted-foreground">{t("datasets.detail.editNote")}</p>
+
+      <Panel id="image" title={t("datasets.detail.image")}>
+        <ImageField
+          target="dataset"
+          id={d.id}
+          src={datasetImageSrc(d.id, d.imageKey, d.category.imageKey)}
+          isOwn={Boolean(d.imageKey)}
+          note={
+            d.imageKey
+              ? t("datasets.detail.imageOwn")
+              : d.category.imageKey
+                ? t("datasets.detail.imageCategory", { category: d.category.name })
+                : t("datasets.detail.imageDefault")
+          }
+        />
+      </Panel>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {can(actor, "dataset.archive") ? (

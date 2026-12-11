@@ -47,9 +47,9 @@ test("a reviewer can comment but not publish", async ({ browser }) => {
   const context = await browser.newContext({ storageState: "playwright/.auth/reviewer.json" });
   const page = await context.newPage();
   await page.goto("/admin/submissions");
-  await expect(page.getByRole("link", { name: title })).toBeVisible();
+  await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
   await expectNoA11yViolations(page);
-  await page.getByRole("link", { name: title }).click();
+  await page.getByRole("link", { name: title, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   await expect(page.getByRole("button", { name: "Approve and publish" })).toHaveCount(0);
   await expectNoA11yViolations(page);
@@ -82,7 +82,7 @@ test("an editor approves and the dataset is public", async ({ browser }) => {
   await page.getByRole("link", { name: "View the published dataset" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   await page.goto(`/datasets?q=${encodeURIComponent(title)}`);
-  await expect(page.getByRole("link", { name: title })).toBeVisible();
+  await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
   await context.close();
 });
 
@@ -100,7 +100,7 @@ test("a signed-in visitor reports a problem and a reviewer resolves it", async (
   const contributor = await browser.newContext({ storageState: "playwright/.auth/contributor.json" });
   const page = await contributor.newPage();
   await page.goto(`/datasets?q=${encodeURIComponent(title)}`);
-  await page.getByRole("link", { name: title }).click();
+  await page.getByRole("link", { name: title, exact: true }).click();
   await expect(page).toHaveURL(/\/datasets\/[^/?]+$/);
   datasetPath = new URL(page.url()).pathname;
   await page.getByText("Report a problem", { exact: true }).click();
@@ -130,7 +130,7 @@ test("an editor archives and restores the dataset", async ({ browser }) => {
   const page = await context.newPage();
   await page.goto(`/admin/datasets?q=${encodeURIComponent(title)}`);
   await expectNoA11yViolations(page);
-  await page.getByRole("link", { name: title }).click();
+  await page.getByRole("link", { name: title, exact: true }).click();
   await expectNoA11yViolations(page);
 
   await page.getByRole("textbox", { name: "Reason" }).fill("Duplicate record created by the e2e suite.");
@@ -142,10 +142,10 @@ test("an editor archives and restores the dataset", async ({ browser }) => {
   await page.goto(datasetPath);
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await page.goto(`/datasets?q=${encodeURIComponent(title)}`);
-  await expect(page.getByRole("link", { name: title })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: title, exact: true })).toHaveCount(0);
 
   await page.goto(`/admin/datasets?q=${encodeURIComponent(title)}`);
-  await page.getByRole("link", { name: title }).click();
+  await page.getByRole("link", { name: title, exact: true }).click();
   await page.getByRole("textbox", { name: "Reason" }).fill("Archived by mistake.");
   await page.getByRole("button", { name: "Restore to the catalogue" }).click();
   await expect(page.getByText("Dataset restored to the catalogue.")).toBeVisible();
@@ -167,7 +167,7 @@ test("an editor runs validation and records a finding that appears publicly", as
   const context = await browser.newContext({ storageState: "playwright/.auth/editor.json" });
   const page = await context.newPage();
   await page.goto(`/admin/datasets?q=${encodeURIComponent(title)}`);
-  await page.getByRole("link", { name: title }).click();
+  await page.getByRole("link", { name: title, exact: true }).click();
   const quality = page.getByRole("region", { name: "Quality" });
   await expect(quality).toBeVisible();
 

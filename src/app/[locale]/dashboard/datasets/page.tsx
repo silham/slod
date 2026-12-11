@@ -21,9 +21,9 @@ export default async function OwnDatasetsPage({ params, searchParams }: PageProp
   const t = await getTranslations({ locale, namespace: "Dashboard.datasets" });
   return (
     <>
-      <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
+      <h1 className="heading-serif text-3xl">{t("title")}</h1>
       <p className="mt-2 max-w-2xl text-muted-foreground">{t("intro")}</p>
-      <Suspense fallback={<div className="mt-6 h-40 animate-pulse rounded-xl bg-muted" aria-hidden="true" />}>
+      <Suspense fallback={<div className="mt-6 h-40 animate-pulse rounded-md bg-muted" aria-hidden="true" />}>
         <Body locale={locale} searchParams={searchParams} />
       </Suspense>
     </>
@@ -41,14 +41,14 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pa
   return (
     <div className="mt-6 space-y-4">
       {error ? (
-        <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
           {codeText(errorsT, typeof error === "string" ? error : null, "generic")}
         </p>
       ) : null}
       {datasets.length === 0 ? (
         <EmptyState>{t("datasets.none")}</EmptyState>
       ) : (
-        <ul className="divide-y rounded-xl border bg-card">
+        <ul className="divide-y rounded-md border bg-card">
           {datasets.map((d) => {
             const open = d.submissions[0];
             return (

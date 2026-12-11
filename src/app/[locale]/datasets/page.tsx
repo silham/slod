@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getPathname } from "@/i18n/navigation";
 import { asLocale, type Locale } from "@/i18n/routing";
-import { DatasetGrid } from "@/components/catalogue/dataset-card";
+import { DatasetList } from "@/components/catalogue/dataset-card";
 import { EmptyState } from "@/components/catalogue/empty-state";
 import { PageHeader } from "@/components/catalogue/section";
 import { Pagination } from "@/components/catalogue/pagination";
 import { SearchForm } from "@/components/catalogue/search-form";
+import { ActiveFilters } from "@/components/discovery/active-filters";
 import { FilterForm } from "@/components/discovery/filter-form";
 import { SortLinks } from "@/components/discovery/sort-links";
 import { hasActiveFilters, parseDiscoveryParams, toSearchParams } from "@/server/modules/discovery/params";
@@ -71,9 +72,9 @@ async function DatasetsDiscovery({
   };
 
   return (
-    <div className="container-page grid gap-8 py-8 lg:grid-cols-[18rem_1fr]">
-      <aside className="order-2 lg:order-1">
-        <div className="rounded-xl border bg-card p-4 lg:sticky lg:top-20">
+    <div className="container-page grid gap-8 py-8 lg:grid-cols-[17rem_1fr] lg:gap-10">
+      <aside className="order-2 lg:order-1 lg:border-r lg:pr-8">
+        <div className="lg:sticky lg:top-6">
           <FilterForm action={action} query={query} options={options} />
         </div>
       </aside>
@@ -101,18 +102,19 @@ async function DatasetsDiscovery({
             updatedTo: query.updatedTo,
           }}
         />
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <ActiveFilters query={query} options={options} />
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-b pb-3">
           <p role="status" className="text-sm font-medium">
             {t("resultsCount", { count: result.total })}
             {query.q ? <span className="text-muted-foreground"> {t("resultsFor", { query: query.q })}</span> : null}
           </p>
           <SortLinks query={query} />
         </div>
-        <div className="mt-4">
+        <div>
           {result.items.length > 0 ? (
-            <DatasetGrid datasets={result.items} headingLevel={2} />
+            <DatasetList datasets={result.items} headingLevel={2} className="border-t-0" />
           ) : (
-            <EmptyState>
+            <EmptyState className="mt-4">
               <p className="font-medium text-foreground">{t("noResults")}</p>
               <p className="mt-1">{t("noResultsHint")}</p>
             </EmptyState>

@@ -35,11 +35,10 @@
   },
   "Nav": {
     "label": "Main",
-    "home": "Home",
-    "datasets": "Explore Datasets",
+    "datasets": "Datasets",
     "categories": "Categories",
     "sources": "Sources",
-    "contribute": "Contribute",
+    "contribute": "Contribute data",
     "about": "About",
     "signIn": "Sign in",
     "createAccount": "Create account",
@@ -65,7 +64,8 @@
     "corrections": "Corrections and Retractions",
     "copyright": "© {year} SLOD contributors. Catalogue metadata is provided as described in our licensing policy.",
     "contributorGuidelines": "Contributor guidelines",
-    "developers": "Public API"
+    "developers": "Public API",
+    "tagline": "A catalogue of datasets about Sri Lanka, documenting where each dataset comes from, how it was prepared and how it may be reused."
   },
   "Enums": {
     "VerificationLevel": {
@@ -215,57 +215,38 @@
     }
   },
   "Home": {
-    "heroTitle": "Discover Sri Lanka's Data.",
-    "heroDescription": "Explore structured datasets about Sri Lanka, collected from public sources and independent contributors.",
+    "heroTitle": "Explore Sri Lanka through data.",
+    "heroDescription": "SLOD is a directory of datasets about Sri Lanka. Each record documents where the data comes from, how it was prepared, its licence and its review status, and links to where the data is published.",
     "searchLabel": "Search datasets",
     "searchPlaceholder": "Search by topic, institution or keyword",
-    "exploreDatasets": "Explore datasets",
-    "contributeDataset": "Contribute a dataset",
-    "statsHeading": "The catalogue today",
-    "stats": {
-      "datasets": "Published datasets",
-      "contributors": "Contributors",
-      "sources": "Source institutions",
-      "categories": "Categories"
+    "topicsLabel": "Browse by topic",
+    "summaryLabel": "Catalogue summary",
+    "summary": {
+      "datasets": "{count, plural, one {# dataset} other {# datasets}}",
+      "sources": "{count, plural, one {# source institution} other {# source institutions}}",
+      "categories": "{count, plural, one {# category} other {# categories}}",
+      "contributors": "{count, plural, one {# contributor} other {# contributors}}"
     },
+    "recentHeading": "Recently added",
     "categoriesHeading": "Browse by category",
-    "featuredHeading": "Featured datasets",
-    "recentHeading": "Recently published",
-    "updatedHeading": "Recently updated",
-    "sourcesHeading": "Featured sources",
+    "sourcesHeading": "Sources and institutions",
     "sourcesDescription": "Original publishers whose reports and statistics underpin datasets in the catalogue.",
-    "contributorsHeading": "Contributor highlights",
-    "emptyDatasets": "No datasets have been published yet. Be the first to contribute one.",
+    "sourcesTable": {
+      "name": "Institution",
+      "type": "Type",
+      "datasets": "Datasets"
+    },
+    "featuredHeading": "Featured datasets",
+    "emptyDatasets": "No datasets have been published yet.",
     "emptySources": "No source institutions have been listed yet.",
-    "emptyContributors": "Contributors will appear here once their first dataset is published.",
-    "howHeading": "How SLOD works",
-    "howSteps": {
-      "discover": {
-        "title": "Discover",
-        "body": "Search and filter datasets about Sri Lanka from many hosts in one place, each with a permanent page."
-      },
-      "understand": {
-        "title": "Understand",
-        "body": "Every listing documents where the data came from, how it was prepared, its licence and known limitations."
-      },
-      "access": {
-        "title": "Access",
-        "body": "Data stays where it is published — on Hugging Face, GitHub, Zenodo or the original website — and SLOD links you to it."
-      }
-    },
-    "contributeHeading": "How to contribute",
-    "contributeSteps": {
-      "account": "Create a free account and verify your email.",
-      "submit": "Register a dataset hosted elsewhere, or upload files if you have no repository.",
-      "document": "Describe its sources, methodology and licence.",
-      "review": "SLOD reviewers check provenance and licensing before publication."
-    },
-    "aboutHeading": "About SLOD",
-    "aboutBody": "SLOD is an independent, community-driven directory. It does not replace official data portals: it connects datasets, the publications they come from, and the people who prepare them, so that information about Sri Lanka is easier to find, understand and reuse."
+    "contributeHeading": "Contribute data",
+    "contributeBody": "If you maintain or have prepared a dataset about Sri Lanka, you can register it in the directory. Reviewers check its description, provenance and licence before it is published.",
+    "contributeLink": "How to contribute",
+    "reviewPolicyLink": "Read the review policy"
   },
   "Datasets": {
-    "title": "Explore datasets",
-    "description": "Search and filter structured datasets about Sri Lanka.",
+    "title": "Datasets",
+    "description": "Search and filter structured datasets about Sri Lanka. Every record links to where the data is published.",
     "searchLabel": "Search datasets",
     "searchPlaceholder": "Search titles, descriptions, keywords, institutions…",
     "filtersHeading": "Filters",
@@ -283,7 +264,10 @@
       "updated": "Recently updated",
       "title": "Alphabetical"
     },
+    "activeFilters": "Active filters",
+    "removeFilter": "Remove filter {label}: {value}",
     "filters": {
+      "q": "Search",
       "category": "Category",
       "subcategory": "Subcategory",
       "source": "Source institution",
@@ -307,7 +291,10 @@
       "contributor": "Contributed by {name}",
       "source": "Source: {name}",
       "published": "Published {date}",
-      "formats": "Formats"
+      "formats": "Formats",
+      "publisher": "Publisher",
+      "updated": "Updated {date}",
+      "updatedLabel": "Last updated"
     }
   },
   "Dataset": {
@@ -315,6 +302,29 @@
     "version": "Version {version}",
     "lastUpdated": "Last updated {date}",
     "contributedBy": "Contributed by",
+    "keyFacts": {
+      "heading": "Key facts",
+      "publisher": "Publisher",
+      "contributor": "Contributor",
+      "license": "Licence",
+      "formats": "Formats",
+      "geographic": "Geographic coverage",
+      "temporal": "Temporal coverage",
+      "updated": "Last updated",
+      "version": "Version"
+    },
+    "status": {
+      "heading": "Record status",
+      "current": "Current level",
+      "reached": "Reached",
+      "notReached": "Not yet reached",
+      "reviewedOn": "Level set on {date}",
+      "metadataNotData": "Metadata review checks the description, provenance and licence. It does not mean the data itself has been validated.",
+      "learnMore": "How records are reviewed"
+    },
+    "related": {
+      "viewCategory": "More in {category}"
+    },
     "actions": {
       "heading": "Access this dataset",
       "openRepository": "Open repository on {provider}",
@@ -334,7 +344,8 @@
       "dictionary": "Data dictionary",
       "quality": "Quality report",
       "versions": "Versions",
-      "citation": "Citation"
+      "citation": "Citation",
+      "related": "Related datasets"
     },
     "useCases": "Intended use cases",
     "metadata": {
@@ -546,6 +557,51 @@
     "emailUnverified": "Your email address is not verified yet. Verify it to submit datasets.",
     "profileLink": "View your public profile",
     "submissionsHeading": "Your submissions",
+    "progress": {
+      "heading": "Progress",
+      "draft": "Draft",
+      "submitted": "Submitted",
+      "review": "Under review",
+      "decision": "Decision",
+      "published": "Published",
+      "changesRequested": "Changes requested",
+      "rejected": "Rejected",
+      "archived": "Archived",
+      "state": {
+        "done": "Complete",
+        "current": "Current step",
+        "todo": "Not started",
+        "warning": "Your action needed",
+        "stopped": "Closed"
+      },
+      "checks": {
+        "running": "Automated checks: in progress",
+        "failed": "Automated checks: a problem was found",
+        "passed": "Automated checks: passed"
+      }
+    },
+    "workspace": {
+      "summaryLabel": "Your work at a glance",
+      "published": "Published datasets",
+      "inReview": "In review",
+      "needsChanges": "Changes requested",
+      "drafts": "Drafts",
+      "attentionHeading": "Needs your attention",
+      "attentionEmpty": "Nothing needs your attention: no drafts and no requested changes.",
+      "reviewHeading": "In review",
+      "reviewEmpty": "No submissions are waiting for review.",
+      "publishedHeading": "Published",
+      "publishedBody": "{count, plural, =0 {None of your submissions have been published yet.} one {You have # published dataset in the catalogue.} other {You have # published datasets in the catalogue.}}",
+      "publishedLink": "Manage your published datasets",
+      "allSubmissions": "All submissions",
+      "profileHeading": "Contributor profile",
+      "affiliation": "Affiliation",
+      "affiliationVerified": "Verified",
+      "affiliationUnverified": "Unverified",
+      "noAffiliation": "No affiliation given",
+      "profilePrivate": "Your profile is not public.",
+      "editProfile": "Edit profile"
+    },
     "roles": {
       "contributor": "Contributor",
       "reviewer": "Reviewer",
@@ -879,7 +935,16 @@
       "requiredChecksFailed": "A required check failed in the latest validation run. Resolve it and run validation again before setting this level.",
       "noDataChecked": "The latest validation run could not read any data file, so the data has not been inspected.",
       "validationPending": "A validation run is already queued for this dataset.",
-      "checkPending": "An availability check is already queued for this dataset."
+      "checkPending": "An availability check is already queued for this dataset.",
+      "image_invalid": "That file is not an image we can read. Use JPEG, PNG, WebP, AVIF or GIF.",
+      "image_too_large": "The image is larger than 4 MB."
+    },
+    "image": {
+      "label": "Featured image (optional)",
+      "own": "Shown beside the dataset in lists once the submission is approved. Use only an image you have the right to publish.",
+      "live": "The dataset keeps this image unless you upload a new one.",
+      "fallback": "No image yet. Lists will show the category's image, or a built-in one. Use only an image you have the right to publish.",
+      "proposed": "Featured image"
     }
   },
   "Admin": {
@@ -893,7 +958,8 @@
       "users": "Users",
       "issues": "Issues",
       "quality": "Quality",
-      "audit": "Audit log"
+      "audit": "Audit log",
+      "categories": "Categories"
     },
     "overview": {
       "title": "Administration",
@@ -964,7 +1030,8 @@
         "similar": "Possible duplicates",
         "reviews": "Earlier reviews",
         "history": "History",
-        "decision": "Decision"
+        "decision": "Decision",
+        "image": "Featured image"
       },
       "repository": {
         "url": "Link",
@@ -1083,7 +1150,9 @@
         "originalSourceNotApplicable": "No separate original source"
       },
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "imageAlt": "Proposed featured image",
+      "imageHint": "Approving publishes this image with the dataset. Check that it is appropriate and that the contributor may use it."
     },
     "audit": {
       "actions": {
@@ -1094,7 +1163,9 @@
           "approve": "Approved",
           "reject": "Rejected",
           "comment": "Comment added",
-          "delete_draft": "Draft deleted"
+          "delete_draft": "Draft deleted",
+          "image": "Featured image added to the submission",
+          "image_removed": "Featured image removed from the submission"
         },
         "dataset": {
           "publish": "Dataset published",
@@ -1106,7 +1177,9 @@
           "verification": "Verification level changed",
           "validation_requested": "Validation requested",
           "availability_requested": "Availability check requested",
-          "manual_finding": "Reviewer finding recorded"
+          "manual_finding": "Reviewer finding recorded",
+          "image": "Featured image changed",
+          "image_removed": "Featured image removed"
         },
         "source": {
           "publish": "Source made public",
@@ -1125,6 +1198,10 @@
         },
         "issue": {
           "status": "Issue status changed"
+        },
+        "category": {
+          "image": "Category image changed",
+          "image_removed": "Category image removed"
         }
       }
     },
@@ -1210,7 +1287,11 @@
         "findingOutcome": "Result",
         "findingNote": "Finding",
         "recordFinding": "Record finding",
-        "history": "Run history"
+        "history": "Run history",
+        "image": "Featured image",
+        "imageOwn": "This dataset's own image, shown in dataset lists.",
+        "imageCategory": "No image of its own: lists show the image for {category}.",
+        "imageDefault": "No image: lists show a built-in one."
       }
     },
     "sources": {
@@ -1329,8 +1410,16 @@
         "source": "Source",
         "publication": "Publication",
         "user": "User",
-        "issue": "Issue"
+        "issue": "Issue",
+        "category": "Category"
       }
+    },
+    "categories": {
+      "title": "Categories",
+      "intro": "A category's image is shown for its datasets that have no image of their own.",
+      "inactive": "Inactive",
+      "own": "Used by datasets in this category that have no image of their own.",
+      "fallback": "No image. Datasets without their own use a built-in one."
     }
   },
   "Quality": {
@@ -1448,5 +1537,15 @@
       "OPTIONAL": "Optional"
     },
     "summary": "{passed, number} passed · {warnings, number} warnings · {failed, number} failed · {errors, number} not completed · {skipped, number} not checked"
+  },
+  "Images": {
+    "choose": "Upload image",
+    "replace": "Replace image",
+    "remove": "Remove image",
+    "saving": "Processing…",
+    "file": "Image file",
+    "none": "No image",
+    "hint": "JPEG, PNG, WebP, AVIF or GIF, up to {max} MB. Cropped to 16:9 and saved as an optimised WebP; the original is not kept.",
+    "jsRequired": "Uploading an image needs JavaScript."
   }
 }

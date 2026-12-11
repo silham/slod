@@ -26,16 +26,16 @@ export function AuthControls({ stacked = false }: { stacked?: boolean }) {
       <div className={wrap}>
         {/* Cosmetic: /admin checks the role on the server. */}
         {hasAtLeast(normalizeRole((session.user as { role?: unknown }).role), "reviewer") ? (
-          <Link href="/admin" className={buttonVariants({ variant: "ghost", size: "lg" })}>
+          <Link href="/admin" className={buttonVariants({ variant: "ghost" })}>
             {t("admin")}
           </Link>
         ) : null}
-        <Link href="/dashboard" className={buttonVariants({ variant: "ghost", size: "lg" })}>
+        <Link href="/dashboard" className={buttonVariants({ variant: "ghost" })}>
           {t("dashboard")}
         </Link>
         <button
           type="button"
-          className={buttonVariants({ variant: "outline", size: "lg" })}
+          className={buttonVariants({ variant: "outline" })}
           onClick={async () => {
             await authClient.signOut();
             router.refresh();
@@ -49,10 +49,10 @@ export function AuthControls({ stacked = false }: { stacked?: boolean }) {
 
   return (
     <div className={wrap}>
-      <Link href="/sign-in" className={buttonVariants({ variant: "ghost", size: "lg" })}>
+      <Link href="/sign-in" className={buttonVariants({ variant: "ghost" })}>
         {t("signIn")}
       </Link>
-      <Link href="/sign-up" className={buttonVariants({ variant: "default", size: "lg" })}>
+      <Link href="/sign-up" className={buttonVariants({ variant: "outline" })}>
         {t("createAccount")}
       </Link>
     </div>

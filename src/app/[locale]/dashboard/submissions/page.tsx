@@ -22,14 +22,14 @@ export default async function SubmissionsPage({ params, searchParams }: PageProp
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">{t("submissions.title")}</h1>
+          <h1 className="heading-serif text-3xl">{t("submissions.title")}</h1>
           <p className="mt-2 text-muted-foreground">{t("submissions.intro")}</p>
         </div>
         <Link href="/submit" className={buttonVariants()}>
           {t("newSubmission")}
         </Link>
       </div>
-      <Suspense fallback={<div className="mt-6 h-40 animate-pulse rounded-xl bg-muted" aria-hidden="true" />}>
+      <Suspense fallback={<div className="mt-6 h-40 animate-pulse rounded-md bg-muted" aria-hidden="true" />}>
         <Body locale={locale} searchParams={searchParams} />
       </Suspense>
     </>
@@ -50,7 +50,7 @@ async function Body({
   return (
     <div className="mt-6 space-y-4">
       {error ? (
-        <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
           {codeText(errorsT, typeof error === "string" ? error : null, "generic")}
         </p>
       ) : null}

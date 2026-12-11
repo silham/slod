@@ -27,7 +27,7 @@ export function MobileMenu({ items }: { items: { href: string; label: string }[]
         <Menu className="size-5 group-open:hidden" aria-hidden="true" />
         <X className="hidden size-5 group-open:block" aria-hidden="true" />
       </summary>
-      <div className="absolute right-0 mt-2 w-64 rounded-lg border bg-popover p-2 shadow-lg">
+      <div className="absolute right-0 mt-2 w-64 rounded-md border bg-popover p-2">
         <nav aria-label={t("label")}>
           <NavLinks items={items} vertical />
         </nav>

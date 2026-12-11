@@ -65,7 +65,7 @@ export function DatasetFields({
 
       <Fieldset legend={t("steps.licence")}>
         {licenseSuggestion ? (
-          <p role="note" className="rounded-lg bg-muted p-3 text-sm">
+          <p role="note" className="rounded-md bg-muted p-3 text-sm">
             {t("repository.licenseHint", { licence: licenseSuggestion.hint })}
           </p>
         ) : null}

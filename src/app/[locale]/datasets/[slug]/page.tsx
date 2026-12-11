@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
-import { AlertTriangle, ExternalLink, Download, Flag } from "lucide-react";
+import { AlertTriangle, Check, Circle, ExternalLink, Download, Flag } from "lucide-react";
 import { Link, getPathname } from "@/i18n/navigation";
 import { asLocale } from "@/i18n/routing";
 import { buttonVariants } from "@/components/ui/button";
@@ -17,7 +17,9 @@ import { bibtexCitation, plainTextCitation, type CitationInput } from "@/lib/cit
 import { jsonLdString } from "@/lib/json-ld";
 import { formatBytes, formatTemporal } from "@/lib/format";
 import { CheckResults, RunSummary } from "@/components/quality/check-results";
-import { getPrerenderDatasetSlugs, getPublishedDataset, type DatasetDetail } from "@/server/modules/catalogue/queries";
+import { DatasetList } from "@/components/catalogue/dataset-card";
+import { getPrerenderDatasetSlugs, getPublishedDataset, getRelatedDatasets, type DatasetDetail } from "@/server/modules/catalogue/queries";
+import type { VerificationLevel } from "@/generated/prisma/enums";
 import { parseDataDictionary, parseSamplePreview } from "@/server/modules/catalogue/json-fields";
 import { isContributorProfilePublic } from "@/server/modules/catalogue/published";
 
@@ -119,6 +121,10 @@ export default async function DatasetPage({ params }: PageProps<"/[locale]/datas
     ["knownIssues", dataset.knownIssues],
   ] as const;
   const hasMethodology = methodology.some(([, v]) => v);
+  const related = await getRelatedDatasets(dataset.id, dataset.category.slug, 4);
+  const formats = [...new Set(dataset.distributions.map((d) => d.format))];
+  const temporal = formatTemporal(dataset.temporalStart, dataset.temporalEnd, locale) ?? dataset.temporalCoverageNote;
+  const publisher = dataset.publisherName ?? publicSources[0]?.source.name ?? null;
 
   return (
     <>
@@ -162,7 +168,7 @@ export default async function DatasetPage({ params }: PageProps<"/[locale]/datas
             <VerificationBadge level={dataset.verificationLevel} />
             <Badge variant="outline">{t("version", { version: dataset.version })}</Badge>
           </div>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-balance">{dataset.title}</h1>
+          <h1 className="heading-serif mt-3 max-w-4xl text-3xl sm:text-4xl">{dataset.title}</h1>
           <p className="mt-3 max-w-3xl text-lg text-muted-foreground">{dataset.summary}</p>
           <p className="mt-4 text-sm text-muted-foreground">
             {t("contributedBy")}{" "}
@@ -176,13 +182,45 @@ export default async function DatasetPage({ params }: PageProps<"/[locale]/datas
             {" · "}
             <time dateTime={dataset.updatedAt.toISOString()}>{t("lastUpdated", { date: date(dataset.updatedAt) })}</time>
           </p>
+
+          {/* Key facts: the reuse essentials at a glance */}
+          <section aria-labelledby="facts-heading" className="mt-6 overflow-hidden rounded-md border bg-background">
+            <h2 id="facts-heading" className="sr-only">
+              {t("keyFacts.heading")}
+            </h2>
+            <dl className="-mr-px -mb-px grid divide-y sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
+              {publisher ? <Fact label={t("keyFacts.publisher")}>{publisher}</Fact> : null}
+              <Fact label={t("keyFacts.license")}>
+                {dataset.licenseId ? (
+                  (dataset.licenseName ?? dataset.licenseId)
+                ) : (
+                  <span className="text-warning">{t("licenseUnknown")}</span>
+                )}
+              </Fact>
+              {formats.length > 0 ? (
+                <Fact label={t("keyFacts.formats")}>
+                  <span className="font-mono text-xs">{formats.join(", ")}</span>
+                </Fact>
+              ) : null}
+              {dataset.geographicCoverage ? <Fact label={t("keyFacts.geographic")}>{dataset.geographicCoverage}</Fact> : null}
+              {temporal ? <Fact label={t("keyFacts.temporal")}>{temporal}</Fact> : null}
+              <Fact label={t("keyFacts.updated")}>
+                <time dateTime={dataset.updatedAt.toISOString()} className="font-mono text-xs">
+                  {date(dataset.updatedAt)}
+                </time>
+              </Fact>
+              <Fact label={t("keyFacts.version")}>
+                <span className="font-mono text-xs">{dataset.version}</span>
+              </Fact>
+            </dl>
+          </section>
         </div>
       </div>
 
-      <div className="container-page grid gap-10 py-8 lg:grid-cols-[1fr_18rem]">
+      <div className="container-page grid gap-10 py-8 lg:grid-cols-[1fr_19rem]">
         <div className="min-w-0 space-y-12">
           {unavailable ? (
-            <p className="flex gap-2 rounded-lg bg-warning-surface p-4 text-sm text-warning" role="note">
+            <p className="flex gap-2 rounded-md border border-warning/30 bg-warning-surface p-4 text-sm text-warning" role="note">
               <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />
               {t("availabilityNotice")}
             </p>
@@ -211,7 +249,7 @@ export default async function DatasetPage({ params }: PageProps<"/[locale]/datas
           {/* Distributions (§13.3) */}
           <DetailSection id="distributions" title={t("sections.distributions")}>
             {dataset.distributions.length > 0 ? (
-              <ul className="divide-y rounded-xl border">
+              <ul className="divide-y rounded-md border">
                 {dataset.distributions.map((d) => (
                   <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
                     <div className="min-w-0">
@@ -315,7 +353,7 @@ export default async function DatasetPage({ params }: PageProps<"/[locale]/datas
           {/* Data preview */}
           <DetailSection id="preview" title={t("sections.preview")}>
             {preview ? (
-              <ScrollRegion label={t("sections.preview")} className="rounded-xl border">
+              <ScrollRegion label={t("sections.preview")} className="rounded-md border">
                 <table className="w-full text-sm">
                   <caption className="caption-bottom p-3 text-left text-xs text-muted-foreground">
                     {t("previewCaption", { rows: preview.rows.length })}
@@ -352,10 +390,8 @@ export default async function DatasetPage({ params }: PageProps<"/[locale]/datas
             {publicSources.length > 0 ? (
               <ul className="space-y-3">
                 {publicSources.map((s) => (
-                  <li key={s.id} className="rounded-xl border p-4">
-                    <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                      {tEnums(`DatasetSourceRole.${s.role}`)}
-                    </p>
+                  <li key={s.id} className="rounded-md border p-4">
+                    <p className="text-xs font-medium text-muted-foreground">{tEnums(`DatasetSourceRole.${s.role}`)}</p>
                     <p className="mt-1 font-medium">
                       <Link href={`/sources/${s.source.slug}`} className="hover:underline">
                         {s.source.name}
@@ -415,7 +451,7 @@ export default async function DatasetPage({ params }: PageProps<"/[locale]/datas
           {/* Data dictionary */}
           <DetailSection id="dictionary" title={t("sections.dictionary")}>
             {dictionary.length > 0 ? (
-              <ScrollRegion label={t("sections.dictionary")} className="rounded-xl border">
+              <ScrollRegion label={t("sections.dictionary")} className="rounded-md border">
                 <table className="w-full text-sm">
                   <caption className="sr-only">{t("dictionary.caption")}</caption>
                   <thead className="bg-muted/60 text-left">
@@ -460,7 +496,7 @@ export default async function DatasetPage({ params }: PageProps<"/[locale]/datas
           {/* Quality report (§8) */}
           <DetailSection id="quality" title={t("sections.quality")}>
             <div className="space-y-4">
-              <div className="rounded-xl border p-4">
+              <div className="rounded-md border p-4">
                 <p className="text-sm font-medium">{t("quality.level")}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <VerificationBadge level={dataset.verificationLevel} />
@@ -478,7 +514,7 @@ export default async function DatasetPage({ params }: PageProps<"/[locale]/datas
                 <p className="mt-3 text-xs text-muted-foreground">{t("quality.noGovernmentEndorsement")}</p>
               </div>
               {dataset.repositoryCheck ? (
-                <div className="rounded-xl border p-4 text-sm">
+                <div className="rounded-md border p-4 text-sm">
                   <p className="font-medium">{t("quality.repository")}</p>
                   <p className="mt-1 text-muted-foreground">
                     {t(
@@ -516,7 +552,7 @@ export default async function DatasetPage({ params }: PageProps<"/[locale]/datas
                 <div className="space-y-2">
                   <h3 className="text-sm font-semibold">{t("quality.findings")}</h3>
                   <p className="text-xs text-muted-foreground">{t("quality.findingsNote")}</p>
-                  <ul className="divide-y rounded-xl border">
+                  <ul className="divide-y rounded-md border">
                     {dataset.findings.map((f) =>
                       f.results[0] ? (
                         <li key={f.id} className="space-y-1 px-4 py-3 text-sm">
@@ -539,7 +575,7 @@ export default async function DatasetPage({ params }: PageProps<"/[locale]/datas
           {/* Versions */}
           <DetailSection id="versions" title={t("sections.versions")}>
             {dataset.versions.length > 0 ? (
-              <ScrollRegion label={t("sections.versions")} className="rounded-xl border">
+              <ScrollRegion label={t("sections.versions")} className="rounded-md border">
                 <table className="w-full text-sm">
                   <caption className="sr-only">{t("versions.caption")}</caption>
                   <thead className="bg-muted/60 text-left">
@@ -581,24 +617,36 @@ export default async function DatasetPage({ params }: PageProps<"/[locale]/datas
                   <h3 className="text-sm font-semibold">{t("citation.plain")}</h3>
                   <CopyButton text={plain} label={tCommon("copy")} variant="ghost" />
                 </div>
-                <p className="mt-2 rounded-lg border bg-muted/40 p-3 text-sm">{plain}</p>
+                <p className="mt-2 rounded-md border bg-card p-3 font-mono text-xs leading-relaxed">{plain}</p>
               </div>
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold">{t("citation.bibtex")}</h3>
                   <CopyButton text={bibtex} label={tCommon("copy")} variant="ghost" />
                 </div>
-                <ScrollRegion label={t("citation.bibtex")} className="mt-2 rounded-lg border bg-muted/40">
+                <ScrollRegion label={t("citation.bibtex")} className="mt-2 rounded-md border bg-card">
                   <pre className="p-3 font-mono text-xs">{bibtex}</pre>
                 </ScrollRegion>
               </div>
             </div>
           </DetailSection>
+
+          {related.length > 0 ? (
+            <DetailSection id="related" title={t("sections.related")}>
+              <DatasetList datasets={related} />
+              <p className="mt-3 text-sm">
+                <Link href={`/categories/${dataset.category.slug}`} className="font-medium text-primary hover:underline">
+                  {t("related.viewCategory", { category: dataset.category.name })}
+                </Link>
+              </p>
+            </DetailSection>
+          ) : null}
         </div>
 
-        {/* Sidebar: actions (§6.2) + on-page navigation */}
-        <aside className="space-y-6 lg:sticky lg:top-20 lg:self-start">
-          <section aria-labelledby="actions-heading" className="rounded-xl border bg-card p-4">
+        {/* Sidebar: record status, actions (§6.2) + on-page navigation */}
+        <aside className="space-y-6 lg:self-start">
+          <RecordStatus level={dataset.verificationLevel} setOn={latestVerification ? date(latestVerification.createdAt) : null} />
+          <section aria-labelledby="actions-heading" className="rounded-md border bg-card p-4">
             <h2 id="actions-heading" className="text-sm font-semibold">
               {t("actions.heading")}
             </h2>
@@ -620,7 +668,7 @@ export default async function DatasetPage({ params }: PageProps<"/[locale]/datas
               ) : null}
               <CopyButton text={plain} label={t("actions.copyCitation")} />
               <CopyButton text={canonicalUrl} label={t("actions.copyUrl")} />
-              <details className="group rounded-lg">
+              <details className="group rounded-md">
                 <summary
                   className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
                 >
@@ -631,14 +679,14 @@ export default async function DatasetPage({ params }: PageProps<"/[locale]/datas
               </details>
             </div>
           </section>
-          <nav aria-labelledby="toc-heading" className="hidden rounded-xl border bg-card p-4 lg:block">
+          <nav aria-labelledby="toc-heading" className="hidden border-l-2 pl-4 lg:sticky lg:top-6 lg:block">
             <h2 id="toc-heading" className="text-sm font-semibold">
               {t("sectionsNav")}
             </h2>
             <ul className="mt-2 space-y-1 text-sm">
               {SECTION_IDS.map((id) => (
                 <li key={id}>
-                  <a href={`#${id}`} className="block rounded px-2 py-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                  <a href={`#${id}`} className="block py-1 text-muted-foreground hover:text-foreground hover:underline">
                     {t(`sections.${id}`)}
                   </a>
                 </li>
@@ -664,11 +712,75 @@ function DetailSection({
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-24">
-      <h2 id={`${id}-heading`} className="text-xl font-semibold tracking-tight">
+      <h2 id={`${id}-heading`} className="heading-serif border-b pb-2 text-2xl">
         {title}
       </h2>
       {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
       <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="px-4 py-3 sm:border-r sm:border-b">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-sm font-medium">{children}</dd>
+    </div>
+  );
+}
+
+const LEVELS: VerificationLevel[] = ["COMMUNITY_SUBMITTED", "METADATA_REVIEWED", "DATA_VALIDATED"];
+
+/**
+ * The three review levels as a ladder, with this record's level marked.
+ * Spells out that metadata review is not data validation (design.md).
+ */
+async function RecordStatus({ level, setOn }: { level: VerificationLevel; setOn: string | null }) {
+  const t = await getTranslations("Dataset.status");
+  const tEnums = await getTranslations("Enums");
+  const current = LEVELS.indexOf(level);
+  return (
+    <section aria-labelledby="status-heading" className="rounded-md border bg-card p-4">
+      <h2 id="status-heading" className="text-sm font-semibold">
+        {t("heading")}
+      </h2>
+      <ol className="mt-3 space-y-3">
+        {LEVELS.map((l, i) => {
+          const reached = i <= current;
+          const isCurrent = i === current;
+          return (
+            <li key={l} aria-current={isCurrent ? "step" : undefined} className="flex gap-2.5">
+              <span
+                className={
+                  reached
+                    ? "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-sm bg-primary text-primary-foreground"
+                    : "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-sm border border-input text-muted-foreground"
+                }
+                aria-hidden="true"
+              >
+                {reached ? <Check className="size-3.5" /> : <Circle className="size-2" />}
+              </span>
+              <span className="min-w-0 text-sm">
+                <span className={isCurrent ? "font-semibold" : reached ? "font-medium" : "text-muted-foreground"}>
+                  {tEnums(`VerificationLevel.${l}`)}
+                </span>
+                <span className="sr-only"> — {isCurrent ? t("current") : reached ? t("reached") : t("notReached")}</span>
+                {isCurrent ? (
+                  <span className="mt-0.5 block text-xs text-muted-foreground">{tEnums(`VerificationLevelDescription.${l}`)}</span>
+                ) : null}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {setOn ? <p className="meta mt-3">{t("reviewedOn", { date: setOn })}</p> : null}
+      {level !== "DATA_VALIDATED" ? <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">{t("metadataNotData")}</p> : null}
+      <p className="mt-2 text-xs">
+        <Link href="/policies/review" className="text-primary hover:underline">
+          {t("learnMore")}
+        </Link>
+      </p>
     </section>
   );
 }

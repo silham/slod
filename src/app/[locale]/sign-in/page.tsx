@@ -18,7 +18,7 @@ export default async function SignInPage({ params }: PageProps<"/[locale]/sign-i
   return (
     <div className="container-page flex justify-center py-12">
       <div className="w-full max-w-sm">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("signInTitle")}</h1>
+        <h1 className="heading-serif text-2xl">{t("signInTitle")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("signInDescription")}</p>
         <div className="mt-8">
           <Suspense fallback={<div className="h-80" aria-hidden="true" />}>

@@ -31,7 +31,7 @@ export function EndpointReference({ labels, intro }: { labels: Labels; intro: st
   return (
     <section aria-labelledby="endpoints-heading" className="container-page pb-16">
       <div className="max-w-3xl">
-        <h2 id="endpoints-heading" className="text-2xl font-semibold tracking-tight">
+        <h2 id="endpoints-heading" className="heading-serif text-2xl">
           {labels.endpoints}
         </h2>
         <p className="mt-2 text-muted-foreground">{intro}</p>
@@ -46,7 +46,7 @@ export function EndpointReference({ labels, intro }: { labels: Labels; intro: st
         {operations.map(({ path, op }) => {
           const query = (op.parameters ?? []).filter((p) => p.in === "query");
           return (
-            <article key={path} id={op.operationId} aria-labelledby={`${op.operationId}-title`} className="rounded-xl border bg-card p-5">
+            <article key={path} id={op.operationId} aria-labelledby={`${op.operationId}-title`} className="rounded-md border bg-card p-5">
               <h3 id={`${op.operationId}-title`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold">GET</span>
                 <code className="font-mono text-sm font-semibold">{path}</code>

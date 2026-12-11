@@ -47,7 +47,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pa
 
   return (
     <div className="mt-6 space-y-6">
-      <form method="get" className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4">
+      <form method="get" className="flex flex-wrap items-end gap-3 rounded-md border bg-card p-4">
         <label className="min-w-56 flex-1 text-sm">
           <span className="block font-medium">{t("sources.searchLabel")}</span>
           <input type="search" name="q" defaultValue={q} className={`${inputClass} h-9`} />
@@ -83,7 +83,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pa
       {list.items.length === 0 ? (
         <EmptyState>{t("common.empty")}</EmptyState>
       ) : (
-        <ul className="divide-y rounded-xl border bg-card">
+        <ul className="divide-y rounded-md border bg-card">
           {list.items.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div className="min-w-0">
