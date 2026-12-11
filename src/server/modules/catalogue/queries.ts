@@ -2,7 +2,13 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
-import { publicContributorWhere, publicPublicationWhere, publicSourceWhere, publishedDatasetWhere } from "./published";
+import {
+  contributorVisibilitySelect,
+  publicContributorWhere,
+  publicPublicationWhere,
+  publicSourceWhere,
+  publishedDatasetWhere,
+} from "./published";
 
 /**
  * Public catalogue reads. Every function here:
@@ -25,7 +31,7 @@ export const datasetCardSelect = {
   publishedAt: true,
   updatedAt: true,
   category: { select: { slug: true, name: true } },
-  contributor: { select: { username: true, displayName: true } },
+  contributor: { select: { username: true, displayName: true, ...contributorVisibilitySelect } },
   sources: {
     where: { source: publicSourceWhere },
     orderBy: [{ role: "asc" }, { createdAt: "asc" }],
@@ -422,7 +428,7 @@ const datasetDetailSelect = {
     select: {
       username: true,
       displayName: true,
-      isPublic: true,
+      ...contributorVisibilitySelect,
       affiliationText: true,
       affiliationVerifiedAt: true,
     },
@@ -477,8 +483,9 @@ const datasetDetailSelect = {
     take: 1,
     select: { level: true, createdAt: true },
   },
+  // The latest completed automated run; manual findings are loaded separately.
   validationRuns: {
-    where: { status: "COMPLETED" },
+    where: { status: "COMPLETED", kind: "AUTOMATED" },
     orderBy: { createdAt: "desc" },
     take: 1,
     select: {
@@ -488,8 +495,16 @@ const datasetDetailSelect = {
       finishedAt: true,
       summary: true,
       results: {
-        orderBy: { checkKey: "asc" },
-        select: { id: true, checkKey: true, outcome: true, severity: true, message: true },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        select: {
+          id: true,
+          checkKey: true,
+          outcome: true,
+          severity: true,
+          message: true,
+          details: true,
+          distribution: { select: { id: true, title: true, format: true } },
+        },
       },
     },
   },
@@ -500,7 +515,40 @@ type RawDatasetSource = RawDatasetDetail["sources"][number];
 type PublicDatasetSource = Omit<RawDatasetSource, "publication"> & {
   publication: Omit<NonNullable<RawDatasetSource["publication"]>, "isPublic"> | null;
 };
-export type DatasetDetail = Omit<RawDatasetDetail, "sources"> & { sources: PublicDatasetSource[] };
+type QualityExtras = Awaited<ReturnType<typeof qualityExtras>>;
+export type DatasetDetail = Omit<RawDatasetDetail, "sources"> & { sources: PublicDatasetSource[] } & QualityExtras;
+
+/**
+ * Reviewer findings (manual runs; the reviewer is not named publicly) and the
+ * latest repository availability check, with the last time it was reachable.
+ */
+async function qualityExtras(datasetId: string, repositoryUrl: string | null) {
+  const repoWhere = repositoryUrl ? { datasetId, url: repositoryUrl, distributionId: null } : null;
+  const [findings, repositoryCheck, lastAvailableCheck] = await Promise.all([
+    db.validationRun.findMany({
+      where: { datasetId, kind: "MANUAL", status: "COMPLETED" },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+      select: {
+        id: true,
+        createdAt: true,
+        datasetVersion: true,
+        results: { take: 1, select: { id: true, outcome: true, message: true } },
+      },
+    }),
+    repoWhere
+      ? db.repositoryCheck.findFirst({ where: repoWhere, orderBy: { checkedAt: "desc" }, select: { status: true, checkedAt: true } })
+      : null,
+    repoWhere
+      ? db.repositoryCheck.findFirst({
+          where: { ...repoWhere, status: "AVAILABLE" },
+          orderBy: { checkedAt: "desc" },
+          select: { checkedAt: true },
+        })
+      : null,
+  ]);
+  return { findings, repositoryCheck, lastAvailableAt: lastAvailableCheck?.checkedAt ?? null };
+}
 
 /**
  * A published dataset by slug, or null (archived and unknown slugs alike).
@@ -517,8 +565,10 @@ export async function getPublishedDataset(slug: string): Promise<DatasetDetail |
     select: datasetDetailSelect,
   });
   if (!dataset) return null;
+  const extras = await qualityExtras(dataset.id, dataset.repositoryUrl);
   return {
     ...dataset,
+    ...extras,
     sources: dataset.sources.map(({ publication, ...link }) => {
       if (!publication?.isPublic) return { ...link, publication: null };
       const { title, url, publicationYear, publicationType, documentFormat } = publication;

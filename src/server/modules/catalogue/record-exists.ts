@@ -6,15 +6,18 @@ import { publicContributorWhere, publicSourceWhere, publishedDatasetWhere } from
  * archived records get a real HTTP 404. With Cache Components a page-level
  * notFound() at request time can only produce a 200 + noindex ("soft 404").
  *
- * The scopes mirror the page queries exactly. Results are memoised briefly;
- * on a database error the check fails open and the page decides.
+ * The scopes mirror the page queries exactly. Only hits are memoised (briefly):
+ * a miss is re-checked each time, so a dataset that was just approved or
+ * restored is reachable at once. A just-archived one may pass here until its
+ * hit expires; the page itself then renders not-found with noindex. On a
+ * database error the check fails open and the page decides.
  */
 
 export type RecordKind = "dataset" | "category" | "source" | "contributor";
 
 const TTL_MS = 30_000;
 const MAX_ENTRIES = 5_000;
-const memo = new Map<string, { exists: boolean; expires: number }>();
+const memo = new Map<string, { expires: number }>();
 
 async function query(kind: RecordKind, key: string): Promise<boolean> {
   switch (kind) {
@@ -35,11 +38,13 @@ export async function publicRecordExists(kind: RecordKind, key: string): Promise
   const memoKey = `${kind}:${key}`;
   const now = Date.now();
   const hit = memo.get(memoKey);
-  if (hit && hit.expires > now) return hit.exists;
+  if (hit && hit.expires > now) return true;
   try {
     const exists = await query(kind, key);
-    if (memo.size >= MAX_ENTRIES) memo.clear();
-    memo.set(memoKey, { exists, expires: now + TTL_MS });
+    if (exists) {
+      if (memo.size >= MAX_ENTRIES) memo.clear();
+      memo.set(memoKey, { expires: now + TTL_MS });
+    } else memo.delete(memoKey);
     return exists;
   } catch (error) {
     console.error("publicRecordExists failed; letting the page decide", error);

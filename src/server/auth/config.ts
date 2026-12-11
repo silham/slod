@@ -126,6 +126,10 @@ export const auth = betterAuth({
     enabled: true,
     window: 60,
     max: 30,
+    // Every page view asks for the session (the header renders client-side), so the
+    // read is allowed far more often than sign-in and other writes; a shared
+    // office or campus IP would otherwise look signed out after a few pages.
+    customRules: { "/get-session": { window: 60, max: 600 } },
   },
   databaseHooks: {
     user: {

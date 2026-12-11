@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkPublicUrl, checkUrlSyntax, isBlockedAddress } from "@/server/lib/url-guard";
+// Shared with the worker's safe_fetch tests, so the two guards cannot drift apart.
+import vectors from "../../worker/tests/fixtures/url-vectors.json";
 
 describe("isBlockedAddress", () => {
   it.each([
@@ -92,5 +94,20 @@ describe("checkPublicUrl", () => {
     };
     expect(await checkPublicUrl("https://nope.example.com/", failing)).toEqual({ ok: false, reason: "dns_resolution_failed" });
     expect(await checkPublicUrl("https://nope.example.com/", async () => [])).toEqual({ ok: false, reason: "dns_resolution_failed" });
+  });
+});
+
+describe("shared URL vectors (worker/tests/fixtures/url-vectors.json)", () => {
+  it.each(vectors.blockedAddresses)("blocks %s", (address) => {
+    expect(isBlockedAddress(address)).toBe(true);
+  });
+  it.each(vectors.allowedAddresses)("allows %s", (address) => {
+    expect(isBlockedAddress(address)).toBe(false);
+  });
+  it.each(vectors.rejectedUrls as [string, string][])("rejects %s (%s)", (input, reason) => {
+    expect(checkUrlSyntax(input)).toEqual({ ok: false, reason });
+  });
+  it.each(vectors.acceptedUrls)("accepts %s", (input) => {
+    expect(checkUrlSyntax(input).ok).toBe(true);
   });
 });
