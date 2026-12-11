@@ -161,7 +161,9 @@ function SourceResolution({
       <p className="text-sm font-medium">{t("reference", { n: need.index + 1, name: need.name ?? t("noName") })}</p>
       {need.publicationUrl ? (
         <p className="text-xs break-all text-muted-foreground">
-          {t("publicationNamed", { title: need.publicationTitle ?? need.publicationUrl, url: need.publicationUrl })}
+          {need.publicationTitle
+            ? t("publicationNamed", { title: need.publicationTitle, url: need.publicationUrl })
+            : t("publicationLink", { url: need.publicationUrl })}
         </p>
       ) : null}
       {need.needsSource ? (
@@ -197,7 +199,7 @@ function SourceResolution({
                 name={`${base}.newSource.website`}
                 label={t("newWebsite")}
                 type="url"
-                defaultValue={need.url ?? ""}
+                defaultValue={need.url ?? originOf(need.publicationUrl)}
                 error={errors[`${base}.newSource.website`]}
               />
               <SelectField
@@ -226,4 +228,14 @@ function SourceResolution({
       ) : null}
     </div>
   );
+}
+
+/** A contributor gives the page the data came from; its site is a good first guess at the institution's website. */
+function originOf(url: string | null | undefined): string {
+  if (!url) return "";
+  try {
+    return new URL(url).origin;
+  } catch {
+    return "";
+  }
 }

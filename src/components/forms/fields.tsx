@@ -1,5 +1,6 @@
 "use client";
 
+import { createContext, useContext } from "react";
 import { useTranslations } from "next-intl";
 import { codeText } from "@/i18n/codes";
 import { cn } from "@/lib/utils";
@@ -8,6 +9,13 @@ import { cn } from "@/lib/utils";
  * Form controls for contributor forms. Errors arrive as codes (keys under
  * Submit.errors) and are translated here; unknown codes fall back to "invalid".
  */
+
+/**
+ * The id of the form these controls belong to, when they sit outside it (the
+ * submission steps hold other forms, and forms cannot be nested). Unset means
+ * the enclosing form, as usual.
+ */
+export const FormIdContext = createContext<string | undefined>(undefined);
 
 const control =
   "mt-1 block w-full rounded-md border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive";
@@ -73,12 +81,14 @@ export function TextInput({
   ...input
 }: Common & Omit<React.InputHTMLAttributes<HTMLInputElement>, "name">) {
   const id = idFor(name);
+  const form = useContext(FormIdContext);
   return (
     <div className={className}>
       <Label id={id} label={label} required={required} recommended={recommended} />
       <input
         id={id}
         name={name}
+        form={form}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
         className={cn(control, "h-10")}
@@ -100,12 +110,14 @@ export function TextArea({
   ...input
 }: Common & Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, "name">) {
   const id = idFor(name);
+  const form = useContext(FormIdContext);
   return (
     <div className={className}>
       <Label id={id} label={label} required={required} recommended={recommended} />
       <textarea
         id={id}
         name={name}
+        form={form}
         rows={4}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
@@ -138,12 +150,14 @@ export function SelectField({
   groups?: OptionGroup[];
 } & Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "name">) {
   const id = idFor(name);
+  const form = useContext(FormIdContext);
   return (
     <div className={className}>
       <Label id={id} label={label} required={required} recommended={recommended} />
       <select
         id={id}
         name={name}
+        form={form}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
         className={cn(control, "h-10")}
@@ -179,12 +193,14 @@ export function CheckboxField({
   ...input
 }: Omit<Common, "required" | "recommended"> & Omit<React.InputHTMLAttributes<HTMLInputElement>, "name" | "type">) {
   const id = idFor(name);
+  const form = useContext(FormIdContext);
   return (
     <div className={className}>
       <div className="flex items-start gap-2">
         <input
           id={id}
           name={name}
+          form={form}
           type="checkbox"
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(id, hint, error)}

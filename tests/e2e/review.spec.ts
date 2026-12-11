@@ -25,12 +25,20 @@ test("contributor submits a repository link", async ({ browser }) => {
   await page.getByRole("button", { name: "Retrieve metadata" }).click();
   await expect(page.getByText(/Retrieving metadata|Metadata retrieved|could not retrieve/)).toBeVisible();
 
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Dataset title").fill(title);
   await page.getByLabel("Short summary").fill("Monthly readings used to test the review workflow.");
   await page.getByLabel("Description").fill("A dataset created by the end-to-end suite to exercise review, approval and publication.");
   await page.getByRole("combobox", { name: /^Category/ }).selectOption({ label: "Transport" }); // not one the catalogue tests filter on
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("combobox", { name: /^Licence/ }).selectOption("CC-BY-4.0");
-  await page.getByRole("combobox", { name: "Original source in the SLOD registry" }).first().selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Continue" }).click();
+  // A source already in the registry: picking its name links it, so the reviewer has nothing to match.
+  const registered = (await page.locator("datalist option").first().getAttribute("value"))!;
+  await page.getByLabel("Source name").fill(registered);
+  await expect(page.getByText("Matched to a source already in SLOD.")).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Submit for review" }).click();
   await expect(page).toHaveURL(new RegExp(`/dashboard/submissions/${id}`));
   submissionPath = `/admin/submissions/${id}`;

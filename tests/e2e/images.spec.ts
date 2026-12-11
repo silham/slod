@@ -15,6 +15,7 @@ test("a contributor adds, sees and removes a featured image", async ({ page, req
   await page.goto("/submit");
   await page.getByRole("button", { name: "Start with a link" }).click();
   await expect(page).toHaveURL(/\/submit\/[0-9a-f-]{36}$/);
+  await page.getByRole("button", { name: "Continue" }).click(); // the image is part of the description step
   const section = page.getByRole("region", { name: "Featured image (optional)" });
   const preview = section.locator("img");
   await expect(preview).toHaveAttribute("src", /\/images\/defaults\/\d\.webp/);
@@ -86,6 +87,7 @@ test("an approved image is reviewed, published and public", async ({ page, brows
   await page.getByRole("button", { name: "Retrieve metadata" }).click();
   await expect(page.getByText(/Retrieving metadata|Metadata retrieved|could not retrieve/)).toBeVisible();
 
+  await page.getByRole("button", { name: "Continue" }).click();
   const png = await sharp({ create: { width: 1200, height: 800, channels: 3, background: "#173D2C" } })
     .png()
     .toBuffer();
@@ -98,8 +100,15 @@ test("an approved image is reviewed, published and public", async ({ page, brows
   await page.getByLabel("Short summary").fill("A record used to check featured images end to end.");
   await page.getByLabel("Description").fill("Created by the end-to-end suite to follow an image from upload to the public dataset list.");
   await page.getByRole("combobox", { name: /^Category/ }).selectOption({ label: "Transport" });
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("combobox", { name: /^Licence/ }).selectOption("CC-BY-4.0");
-  await page.getByRole("combobox", { name: "Original source in the SLOD registry" }).first().selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Continue" }).click();
+  // A source already in the registry: picking its name links it, so the reviewer has nothing to match.
+  const registered = (await page.locator("datalist option").first().getAttribute("value"))!;
+  await page.getByLabel("Source name").fill(registered);
+  await expect(page.getByText("Matched to a source already in SLOD.")).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Submit for review" }).click();
   await expect(page).toHaveURL(new RegExp(`/dashboard/submissions/${id}`));
   await expect(page.getByRole("figure").locator("img")).toHaveAttribute("src", src);

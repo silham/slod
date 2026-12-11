@@ -467,6 +467,10 @@ const datasetDetailSelect = {
       lastCheckedAt: true,
     },
   },
+  links: {
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    select: { id: true, url: true, label: true, hostingProvider: true },
+  },
   sources: {
     // Only provenance from sources an editor has approved for listing.
     where: { source: publicSourceWhere },

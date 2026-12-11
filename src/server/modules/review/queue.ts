@@ -198,7 +198,14 @@ export async function getReviewSubmission(actor: Actor, id: string): Promise<Rev
   if (s.kind === "UPDATE" && s.datasetId) {
     const dataset = await db.dataset.findUnique({
       where: { id: s.datasetId },
-      include: { sources: { where: { source: { isPublic: true } }, include: { publication: true } } },
+      include: {
+        sources: {
+          where: { source: { isPublic: true } },
+          orderBy: [{ role: "asc" }, { createdAt: "asc" }],
+          include: { publication: true },
+        },
+        links: { orderBy: { sortOrder: "asc" } },
+      },
     });
     if (dataset) current = datasetAsDraft(dataset);
   }

@@ -33,6 +33,7 @@ const FIELDS = [
   "limitations",
   "knownIssues",
   "originalSourceNotApplicable",
+  "links",
 ] as const satisfies readonly (keyof DatasetDraft)[];
 type Field = (typeof FIELDS)[number];
 
@@ -63,6 +64,8 @@ async function formatters(locale: Locale, names: Names) {
             : (knownLicense(v as string)?.name ?? String(v));
       case "originalSourceNotApplicable":
         return v ? t("yes") : "";
+      case "links":
+        return (v as NonNullable<DatasetDraft["links"]>).map((l) => (l.label ? `${l.label}: ${l.url}` : l.url)).join("\n");
       default:
         return Array.isArray(v) ? v.join(", ") : String(v);
     }

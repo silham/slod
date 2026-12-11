@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { dataDictionaryFieldSchema } from "@/server/modules/catalogue/json-fields";
+import { sameLink } from "@/lib/hosting";
 import { checkUrlSyntax } from "@/server/lib/url-guard";
 import { LICENSE_CHOICES } from "./licenses";
 
@@ -41,6 +42,13 @@ export const sourceRefSchema = z.object({
 });
 export type SourceRef = z.infer<typeof sourceRefSchema>;
 
+/** Another place the same dataset is published: Kaggle, Zenodo, a ministry portal, … */
+export const platformLinkSchema = z.object({
+  url: publicUrl,
+  label: optionalText(100),
+});
+export type PlatformLink = z.infer<typeof platformLinkSchema>;
+
 const datasetFields = {
   title: requiredText(3, 200),
   summary: requiredText(10, 300),
@@ -59,6 +67,7 @@ const datasetFields = {
 
   sources: z.array(sourceRefSchema).max(10, "tooMany"),
   originalSourceNotApplicable: z.boolean(),
+  links: z.array(platformLinkSchema).max(10, "tooMany"),
 
   issuedDate: isoDate,
   temporalStart: isoDate,
@@ -92,6 +101,7 @@ export const datasetSubmitSchema = z
     licenseUrl: publicUrl.optional(),
     sources: datasetFields.sources.default([]),
     originalSourceNotApplicable: z.boolean().default(false),
+    links: datasetFields.links.default([]),
     issuedDate: isoDate.optional(),
     temporalStart: isoDate.optional(),
     temporalEnd: isoDate.optional(),
@@ -108,6 +118,11 @@ export const datasetSubmitSchema = z
     if (!hasSource && !d.originalSourceNotApplicable) {
       ctx.addIssue({ code: "custom", path: ["sources"], message: "sourceOrNotApplicable" });
     }
+    d.links.forEach((link, i) => {
+      if (d.links.slice(0, i).some((other) => sameLink(other.url, link.url))) {
+        ctx.addIssue({ code: "custom", path: ["links", i, "url"], message: "duplicateLink" });
+      }
+    });
     if (d.temporalStart && d.temporalEnd && d.temporalStart > d.temporalEnd) {
       ctx.addIssue({ code: "custom", path: ["temporalEnd"], message: "endBeforeStart" });
     }

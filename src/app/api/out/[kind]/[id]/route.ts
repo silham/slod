@@ -11,6 +11,7 @@ import { isStorageConfigured, presignGet } from "@/server/lib/storage";
  *
  *   /api/out/repository/<datasetId>
  *   /api/out/distribution/<distributionId>
+ *   /api/out/link/<datasetLinkId>      (another platform the dataset is published on)
  */
 export async function GET(request: NextRequest, ctx: RouteContext<"/api/out/[kind]/[id]">) {
   const { kind, id } = await ctx.params;
@@ -45,6 +46,15 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/out/[kin
       datasetId = dist.datasetId;
       metric = dist.downloadUrl ? "DOWNLOAD" : "EXTERNAL_CLICK";
     }
+  }
+
+  if (kind === "link") {
+    const link = await db.datasetLink.findFirst({
+      where: { id, dataset: publishedDatasetWhere },
+      select: { datasetId: true, url: true },
+    });
+    target = link?.url ?? null;
+    datasetId = link?.datasetId ?? null;
   }
 
   if (!target || !/^https?:\/\//i.test(target)) return new NextResponse(null, { status: 404 });

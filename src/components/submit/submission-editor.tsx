@@ -8,28 +8,24 @@ import { buttonVariants } from "@/components/ui/button";
 import { FormMessage } from "@/components/auth/auth-form-parts";
 import { editorAction, type FormState } from "@/server/actions/contributions";
 import { errorsByField, type EditorValues } from "@/server/modules/contributions/editor-values";
-import { DatasetFields, type DatasetOptions } from "./dataset-fields";
+import type { DatasetOptions } from "./dataset-fields";
 import { SuggestionFields } from "./suggestion-fields";
 
 const initial: FormState = { ok: true, errors: {} };
 const AUTOSAVE_MS = 4000;
-const OUTSIDE_FIELDS = ["repositoryUrl", "files"] as const;
 
+/** The government-source suggestion form. Dataset submissions use the step-by-step `SubmissionWizard`. */
 export function SubmissionEditor({
   id,
   locale,
-  type,
   values,
   options,
-  licenseSuggestion,
   initialErrors,
 }: {
   id: string;
   locale: string;
-  type: "EXTERNAL_REPOSITORY" | "DIRECT_UPLOAD" | "GOVERNMENT_SOURCE";
   values: EditorValues;
-  options: DatasetOptions;
-  licenseSuggestion: { id: string; name: string; hint: string } | null;
+  options: Pick<DatasetOptions, "sources">;
   initialErrors?: Record<string, string>;
 }) {
   const t = useTranslations("Submit");
@@ -80,22 +76,12 @@ export function SubmissionEditor({
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="locale" value={locale} />
 
-      {type === "GOVERNMENT_SOURCE" ? (
-        <SuggestionFields values={values} errors={errors} sources={options.sources} />
-      ) : (
-        <DatasetFields values={values} errors={errors} options={options} licenseSuggestion={licenseSuggestion} />
-      )}
+      <SuggestionFields values={values} errors={errors} sources={options.sources} />
 
       <div className="sticky bottom-0 z-10 -mx-4 space-y-3 border-t bg-card px-4 py-4 sm:mx-0 sm:rounded-md sm:border">
         <div aria-live="polite" className="space-y-2">
           {formError ? <FormMessage kind="error">{codeText(errorsT, formError, "generic")}</FormMessage> : null}
           {!formError && hasFieldErrors ? <FormMessage kind="error">{t("fixErrors")}</FormMessage> : null}
-          {/* These belong to the repository and files panels, which are separate forms. */}
-          {OUTSIDE_FIELDS.filter((key) => errors[key]).map((key) => (
-            <FormMessage key={key} kind="error">
-              {codeText(errorsT, errors[key], "generic")}
-            </FormMessage>
-          ))}
           {state.ok && state.savedAt ? (
             <p className="text-sm text-muted-foreground">
               {t("draftSaved")} {format.dateTime(new Date(state.savedAt), { timeStyle: "short" })}

@@ -434,6 +434,7 @@ model Dataset {
   searchVector Unsupported("tsvector")? @map("search_vector")
 
   distributions       DatasetDistribution[]
+  links               DatasetLink[]
   versions            DatasetVersion[]
   tags                DatasetTag[]
   collections         CollectionDataset[]
@@ -504,6 +505,22 @@ model DatasetDistribution {
   @@index([datasetId])
   @@index([format])
   @@map("dataset_distributions")
+}
+
+// Other places the same dataset is published (Kaggle, Zenodo, GitHub, …).
+// Not files: they have no format, so they are kept apart from distributions.
+model DatasetLink {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  datasetId       String          @map("dataset_id") @db.Uuid
+  dataset         Dataset         @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  url             String
+  hostingProvider HostingProvider @map("hosting_provider")
+  label           String?
+  sortOrder       Int             @default(0) @map("sort_order")
+  createdAt       DateTime        @default(now()) @map("created_at")
+
+  @@index([datasetId])
+  @@map("dataset_links")
 }
 
 model DatasetVersion {

@@ -380,6 +380,7 @@
     "availabilityNotice": "The external repository could not be reached at the last check. The listing remains available; please try the link again later.",
     "previewCaption": "Sample of {rows, plural, one {# row} other {# rows}} provided with this listing. It may not reflect the full dataset.",
     "previewNone": "No preview is available for this dataset.",
+    "alsoPublishedOn": "Also published on",
     "sourcesIntro": "Original publications and institutions this dataset is derived from.",
     "sourcesNone": "No original sources have been recorded.",
     "pageReference": "Pages: {ref}",
@@ -751,14 +752,6 @@
     "requiredMark": "required",
     "recommendedMark": "recommended",
     "steps": {
-      "repository": "1. Repository",
-      "files": "1. Files",
-      "details": "2. Dataset details",
-      "licence": "3. Licence",
-      "sources": "4. Original source",
-      "coverage": "5. Coverage",
-      "methodology": "6. Methodology and data dictionary",
-      "review": "7. Submit",
       "suggestion": "Source details"
     },
     "stalled": "This is taking longer than usual. The check carries on in the background, so you can leave this page and come back later.",
@@ -768,7 +761,7 @@
       "hint": "A public Hugging Face, GitHub or Zenodo link, or any public web page or file.",
       "retrieve": "Retrieve metadata",
       "pending": "Retrieving metadata from {provider}…",
-      "succeeded": "Metadata retrieved from {provider}. Empty fields below have been filled in from it; check and edit everything before submitting.",
+      "succeeded": "Metadata retrieved from {provider}. It has filled in empty fields in the next steps; check everything before submitting.",
       "failed": "We could not retrieve metadata: {reason}",
       "retry": "Try again",
       "licenseHint": "The repository states a licence of “{licence}”. Choose the licence yourself below; SLOD does not apply it automatically.",
@@ -805,14 +798,8 @@
       "attributionText": "Required attribution",
       "redistributionNotes": "Notes on reuse or redistribution",
       "redistributionNotesHint": "Required when the licence is unknown: explain what you know about permission to reuse this data.",
-      "sourceId": "Original source in the SLOD registry",
-      "chooseSource": "Not in the registry",
-      "sourceName": "Or: source name",
-      "sourceUrl": "Source website",
       "publicationTitle": "Publication title",
       "publicationUrl": "Publication URL",
-      "pageReference": "Page reference",
-      "tableReference": "Table reference",
       "originalSourceNotApplicable": "There is no separate original source (for example, data I collected myself)",
       "issuedDate": "Publication date",
       "temporalStart": "Coverage starts",
@@ -838,7 +825,8 @@
       "chooseType": "Choose a type",
       "publicationType": "Type of publication",
       "publicationYear": "Year",
-      "notes": "Anything else reviewers should know"
+      "notes": "Anything else reviewers should know",
+      "links": "Also published on"
     },
     "files": {
       "label": "Data files",
@@ -863,7 +851,7 @@
       "tooMany": "Too many items.",
       "customLicenseNeedsName": "Give the name of the licence.",
       "unknownLicenseNeedsNote": "Explain what you know about permission to reuse this data.",
-      "sourceOrNotApplicable": "Name the original source, or confirm there is none.",
+      "sourceOrNotApplicable": "Add at least one source, or confirm there is no separate original source.",
       "endBeforeStart": "The end date is before the start date.",
       "forbidden": "You need a verified account to do this.",
       "notFound": "This item could not be found, or you do not have access to it.",
@@ -937,7 +925,8 @@
       "validationPending": "A validation run is already queued for this dataset.",
       "checkPending": "An availability check is already queued for this dataset.",
       "image_invalid": "That file is not an image we can read. Use JPEG, PNG, WebP, AVIF or GIF.",
-      "image_too_large": "The image is larger than 4 MB."
+      "image_too_large": "The image is larger than 4 MB.",
+      "duplicateLink": "This link is already listed, or it is the dataset's main link."
     },
     "image": {
       "label": "Featured image (optional)",
@@ -945,6 +934,95 @@
       "live": "The dataset keeps this image unless you upload a new one.",
       "fallback": "No image yet. Lists will show the category's image, or a built-in one. Use only an image you have the right to publish.",
       "proposed": "Featured image"
+    },
+    "wizard": {
+      "progress": "Submission progress",
+      "stepOf": "Step {n} of {total}",
+      "steps": {
+        "data": "Data",
+        "description": "Description",
+        "licence": "Licence",
+        "sources": "Sources",
+        "coverage": "Coverage and method",
+        "review": "Review and submit"
+      },
+      "intro": {
+        "data": {
+          "EXTERNAL_REPOSITORY": "Give the dataset's main page, then retrieve its metadata to fill in the next steps. Add any other places the same dataset is published.",
+          "DIRECT_UPLOAD": "Upload the data files. Each file is checked for safety and readability before review."
+        },
+        "description": "Describe the dataset so people can find it and judge whether it suits them.",
+        "licence": "Say on what terms the data may be reused. SLOD never assumes a licence.",
+        "sources": "Name the institutions or publications the data comes from, with a link to where you found it.",
+        "coverage": "Not required, but it helps people judge whether the data fits their purpose.",
+        "review": "Check the details, then submit. A reviewer checks every submission before it is published."
+      },
+      "optional": "optional",
+      "continue": "Continue",
+      "back": "Back",
+      "edit": "Edit",
+      "status": {
+        "complete": "complete",
+        "errors": "needs attention"
+      },
+      "dataMissing": {
+        "EXTERNAL_REPOSITORY": "Repository or dataset page URL",
+        "DIRECT_UPLOAD": "At least one data file that passes the checks"
+      },
+      "classification": "Category and keywords",
+      "moreDetails": "More details: example uses and language",
+      "fromProvider": "Filled in from {provider}.",
+      "characters": "{count} of {max} characters.",
+      "removeKeyword": "Remove keyword {keyword}",
+      "licenceKnown": "Reusers must follow the terms of this licence. <link>Read the licence</link>.",
+      "licenceCustomIntro": "Describe the licence the data is published under.",
+      "unknownLicenceHint": "Explain what you know about permission to reuse this data, for example a statement on the source's website.",
+      "addAttribution": "Add attribution wording (optional)",
+      "attributionHint": "The exact credit the publisher asks reusers to give, if there is one.",
+      "coverageTitle": "Coverage",
+      "geographicHint": "For example: all of Sri Lanka, Western Province, Colombo district.",
+      "methodTitle": "Method",
+      "moreMethodology": "More methodology fields",
+      "links": {
+        "heading": "Also published on",
+        "hint": "Other places the same dataset is published, such as Kaggle, Zenodo or a ministry portal. Optional.",
+        "row": "Link {n}",
+        "url": "Link",
+        "label": "Name (optional)",
+        "detected": "Recognised as {place}.",
+        "add": "Add a link",
+        "addAnother": "Add another link",
+        "remove": "Remove link {n}"
+      },
+      "sources": {
+        "row": "Source {n}",
+        "name": "Source name",
+        "nameHint": "An institution or publication. Pick it from the list if it is already in SLOD.",
+        "matched": "Matched to a source already in SLOD.",
+        "link": "Link",
+        "linkHint": "The page or report the data came from.",
+        "add": "Add a source",
+        "addAnother": "Add another source",
+        "remove": "Remove source {n}"
+      },
+      "dictionary": {
+        "hint": "One column per line: name | type | description | units. Type is, for example, string, integer, number or date.",
+        "placeholder": "district | string | District name\nyear | integer | Calendar year\nrainfall_mm | number | Total rainfall | mm",
+        "preview": "Columns as they will be recorded",
+        "column": "Column",
+        "type": "Type",
+        "description": "Description",
+        "units": "Units"
+      },
+      "review": {
+        "missing": "Still needed before you can submit:",
+        "ready": "Everything required is filled in. Check the details below, then submit for review.",
+        "sourcesRequired": "At least one source, or confirmation that there is none",
+        "notProvided": "Not provided",
+        "data": "Data",
+        "files": "{count, plural, one {# data file} other {# data files}} passed the checks",
+        "period": "Time period"
+      }
     }
   },
   "Admin": {
@@ -1107,6 +1185,7 @@
         "resolveHint": "The contributor named these sources in free text. Link each to a source in SLOD, or describe it as a new public source.",
         "reference": "Reference {n}: {name}",
         "noName": "(no name given)",
+        "publicationLink": "Publication: {url}",
         "publicationNamed": "Publication: {title} ({url})",
         "mode": "Source",
         "modeExisting": "An existing source",

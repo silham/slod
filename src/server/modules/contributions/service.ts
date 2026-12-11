@@ -2,7 +2,8 @@ import "server-only";
 import { discardImage } from "@/server/modules/images/cleanup";
 import { randomBytes } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
-import type { HostingProvider, SubmissionStatus, SubmissionType } from "@/generated/prisma/enums";
+import type { SubmissionStatus, SubmissionType } from "@/generated/prisma/enums";
+import { guessProvider, sameLink } from "@/lib/hosting";
 import { can, type Actor } from "@/server/authz/policy";
 import { db, type Tx } from "@/server/db";
 import { recordAudit } from "@/server/lib/audit";
@@ -202,7 +203,8 @@ export async function createUpdateSubmission(actor: Actor, datasetId: string): P
   const dataset = await db.dataset.findFirst({
     where: { ...publishedDatasetWhere, id: datasetId, contributor: { userId: actor.userId } },
     include: {
-      sources: { where: { source: publicSourceWhere }, include: { publication: true } },
+      sources: { where: { source: publicSourceWhere }, orderBy: [{ role: "asc" }, { createdAt: "asc" }], include: { publication: true } },
+      links: { orderBy: { sortOrder: "asc" } },
     },
   });
   if (!dataset) return fail("notFound");
@@ -241,7 +243,9 @@ export async function createUpdateSubmission(actor: Actor, datasetId: string): P
 }
 
 /** A published dataset as a draft proposal: the starting point of an update, and the "before" side of its diff. */
-export type DatasetWithSources = Prisma.DatasetGetPayload<{ include: { sources: { include: { publication: true } } } }>;
+export type DatasetWithSources = Prisma.DatasetGetPayload<{
+  include: { sources: { include: { publication: true } }; links: true };
+}>;
 
 export function datasetAsDraft(dataset: DatasetWithSources): DatasetDraft {
   const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : undefined);
@@ -266,6 +270,7 @@ export function datasetAsDraft(dataset: DatasetWithSources): DatasetDraft {
       pageReference: s.pageReference ?? undefined,
       tableReference: s.tableReference ?? undefined,
     })),
+    links: dataset.links.slice(0, 10).map((l) => ({ url: l.url, label: l.label ?? undefined })),
     issuedDate: day(dataset.issuedDate),
     temporalStart: day(dataset.temporalStart),
     temporalEnd: day(dataset.temporalEnd),
@@ -408,10 +413,6 @@ export async function submitSubmission(actor: Actor, id: string): Promise<Result
 
   if (s.type === "GOVERNMENT_SOURCE") return submitSuggestion(actor, s, s.proposedMetadata);
 
-  const parsed = datasetSubmitSchema.safeParse(s.proposedMetadata);
-  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) };
-  const proposal = parsed.data;
-
   const errors: FieldErrors = {};
   // An update may change metadata only: it needs no new link or file, but never
   // goes to review with a file still being checked.
@@ -421,6 +422,10 @@ export async function submitSubmission(actor: Actor, id: string): Promise<Result
     if (s.files.some((f) => ["PENDING_UPLOAD", "QUARANTINED", "VALIDATING"].includes(f.status))) errors.files = "filesStillProcessing";
     else if (isNew && !s.files.some((f) => f.status === "ACCEPTED")) errors.files = "needsAcceptedFile";
   }
+  // The data checks above are reported together with the field errors, so the form can open the first step that needs work.
+  const parsed = datasetSubmitSchema.safeParse(s.proposedMetadata);
+  if (!parsed.success) return { ok: false, errors: { ...errors, ...fieldErrors(parsed.error) } };
+  const proposal = parsed.data;
   const category = await db.category.findFirst({
     where: { id: proposal.categoryId, isActive: true, parentId: null },
     select: { id: true, children: { where: { isActive: true }, select: { id: true } } },
@@ -429,11 +434,15 @@ export async function submitSubmission(actor: Actor, id: string): Promise<Result
   else if (proposal.subcategoryId && !category.children.some((c) => c.id === proposal.subcategoryId)) {
     errors.subcategoryId = "invalid";
   }
-  const sourceIds = proposal.sources.map((x) => x.sourceId).filter((x): x is string => Boolean(x));
-  if (sourceIds.length) {
-    const found = await db.source.count({ where: { ...publicSourceWhere, id: { in: sourceIds } } });
-    if (found !== new Set(sourceIds).size) errors["sources.0.sourceId"] = "invalid";
+  for (const [index, ref] of proposal.sources.entries()) {
+    if (!ref.sourceId) continue;
+    const found = await db.source.count({ where: { ...publicSourceWhere, id: ref.sourceId } });
+    if (!found) errors[`sources.${index}.sourceId`] = "invalid";
   }
+  // The main repository is already the dataset's primary link.
+  proposal.links.forEach((link, index) => {
+    if (s.repositoryUrl && sameLink(link.url, s.repositoryUrl)) errors[`links.${index}.url`] ??= "duplicateLink";
+  });
   if (Object.keys(errors).length) return { ok: false, errors };
 
   await db.$transaction(async (tx) => {
@@ -551,15 +560,6 @@ function stripInvalid(draft: DatasetDraft): DatasetDraft {
     if (one.success) Object.assign(out, one.data);
   }
   return out as DatasetDraft;
-}
-
-/** Cheap hint for the UI before the worker identifies the repository. */
-function guessProvider(url: URL): HostingProvider {
-  const host = url.hostname.replace(/^www\./, "");
-  if (host === "huggingface.co" && url.pathname.startsWith("/datasets/")) return "HUGGING_FACE";
-  if (host === "github.com") return "GITHUB";
-  if (host === "zenodo.org" || (host === "doi.org" && /^\/10\.5281\/zenodo\./i.test(url.pathname))) return "ZENODO";
-  return "HTTP";
 }
 
 async function uniqueSourceSlug(tx: Tx, name: string): Promise<string> {

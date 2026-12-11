@@ -3,6 +3,8 @@ import {
   datasetEditorValues,
   errorField,
   errorsByField,
+  linkRows,
+  sourceRows,
   suggestionEditorValues,
   summarizeRetrieved,
 } from "@/server/modules/contributions/editor-values";
@@ -66,20 +68,43 @@ describe("datasetEditorValues", () => {
     expect(v.licenseId).toBe("CC0-1.0");
   });
 
-  it("flattens the first source and the dictionary for the form", () => {
+  it("flattens the dictionary for the form", () => {
     const v = datasetEditorValues(
       {
-        sources: [{ name: "Department of Census and Statistics", pageReference: "p. 4" }],
         originalSourceNotApplicable: false,
         dataDictionary: [{ name: "year", type: "integer", description: "Calendar year", units: null }],
       },
       null,
     );
-    expect(v["source.name"]).toBe("Department of Census and Statistics");
-    expect(v["source.pageReference"]).toBe("p. 4");
-    expect(v["source.url"]).toBe("");
     expect(v.dataDictionary).toBe("year | integer | Calendar year");
     expect(v.originalSourceNotApplicable).toBe(false);
+  });
+});
+
+describe("source and link rows", () => {
+  it("shows each source as a name and a link, keeping an older draft's other details", () => {
+    const rows = sourceRows({
+      sources: [
+        { name: "Department of Census and Statistics", publicationUrl: "https://www.statistics.gov.lk/a", pageReference: "p. 4" },
+        { sourceId: "8c7b2a43-6f5e-4d3c-9b1a-0f2e3d4c5b6a" },
+      ],
+    });
+    expect(rows).toEqual([
+      {
+        sourceId: "",
+        name: "Department of Census and Statistics",
+        link: "https://www.statistics.gov.lk/a",
+        extra: { pageReference: "p. 4" },
+      },
+      { sourceId: "8c7b2a43-6f5e-4d3c-9b1a-0f2e3d4c5b6a", name: "", link: "", extra: {} },
+    ]);
+  });
+
+  it("lists other platforms with an empty label when none was given", () => {
+    expect(linkRows({ links: [{ url: "https://www.kaggle.com/datasets/x/y" }] })).toEqual([
+      { url: "https://www.kaggle.com/datasets/x/y", label: "" },
+    ]);
+    expect(linkRows({})).toEqual([]);
   });
 });
 
@@ -94,9 +119,14 @@ describe("suggestionEditorValues", () => {
 
 describe("error mapping", () => {
   it("maps schema paths to the form field that shows them", () => {
-    expect(errorField("sources.0.url")).toBe("source.url");
+    expect(errorField("sources.2.publicationUrl")).toBe("sources.2.publicationUrl");
+    expect(errorField("sources.1.name")).toBe("sources.1.name");
+    expect(errorField("sources.1.sourceId")).toBe("sources.1.name");
+    // An older draft's hidden details show on the row's link.
+    expect(errorField("sources.0.url")).toBe("sources.0.publicationUrl");
     expect(errorField("sources")).toBe("originalSourceNotApplicable");
-    expect(errorField("sources.0")).toBe("originalSourceNotApplicable");
+    expect(errorField("links.3.url")).toBe("links.3.url");
+    expect(errorField("links.3.label")).toBe("links.3.label");
     expect(errorField("keywords.3")).toBe("keywords");
     expect(errorField("dataDictionary.2.name")).toBe("dataDictionary");
     expect(errorField("title")).toBe("title");

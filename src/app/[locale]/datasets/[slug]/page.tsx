@@ -290,9 +290,39 @@ export default async function DatasetPage({ params }: PageProps<"/[locale]/datas
                   </li>
                 ))}
               </ul>
-            ) : (
+            ) : dataset.links.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("distribution.none")}</p>
-            )}
+            ) : null}
+            {dataset.links.length > 0 ? (
+              <div className={dataset.distributions.length > 0 ? "mt-6" : undefined}>
+                <h3 className="text-sm font-semibold">{t("alsoPublishedOn")}</h3>
+                <ul className="mt-2 divide-y rounded-md border">
+                  {dataset.links.map((l) => {
+                    const place =
+                      l.label ?? (l.hostingProvider === "HTTP" ? hostOf(l.url) : tEnums(`HostingProvider.${l.hostingProvider}`));
+                    return (
+                      <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                        <div className="min-w-0">
+                          <p className="font-medium">{place}</p>
+                          {place === hostOf(l.url) ? null : <p className="meta mt-1 truncate">{hostOf(l.url)}</p>}
+                        </div>
+                        <a
+                          href={`/api/out/link/${l.id}`}
+                          rel="nofollow noopener"
+                          className={buttonVariants({ variant: "outline", size: "lg" })}
+                        >
+                          <ExternalLink aria-hidden="true" />
+                          {t("distribution.open")}
+                          <span className="sr-only">
+                            {place} {tCommon("externalLinkHint")}
+                          </span>
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null}
           </DetailSection>
 
           {/* Metadata (§6.3) */}
@@ -830,6 +860,8 @@ function datasetJsonLd(d: DatasetDetail, url: string) {
       : { "@type": "Place", name: "Sri Lanka" },
     // d.sources is already limited to public sources and public publications.
     isBasedOn: d.sources.flatMap((s) => (s.publication ? [s.publication.url] : [])),
+    // The same dataset published elsewhere.
+    sameAs: d.links.length ? d.links.map((l) => l.url) : undefined,
     distribution: d.distributions.map((dist) => ({
       "@type": "DataDownload",
       name: dist.title,
@@ -841,4 +873,13 @@ function datasetJsonLd(d: DatasetDetail, url: string) {
       name: "Sri Lanka Open Data Directory (SLOD)",
     },
   };
+}
+
+/** "www.kaggle.com" -> "kaggle.com"; anything unparseable is shown as stored. */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
 }
