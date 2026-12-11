@@ -4,7 +4,9 @@ import { refresh, updateTag } from "next/cache";
 import { CATALOGUE_TAG } from "@/server/modules/catalogue/queries";
 import { redirect } from "@/i18n/navigation";
 import { asLocale } from "@/i18n/routing";
+import { TURNSTILE_FIELD } from "@/lib/turnstile";
 import { getActor } from "@/server/auth/session";
+import { verifyTurnstile } from "@/server/lib/turnstile";
 import { datasetDraftFromForm, suggestionDraftFromForm } from "@/server/modules/contributions/form";
 import {
   createSubmission,
@@ -74,10 +76,12 @@ async function save(form: FormData): Promise<FormState> {
 /**
  * The editor's single action: `intent=save` stores the draft (also used by
  * autosave), `intent=submit` stores it and then submits it for review.
+ * Only a submit needs the bot check: its token is single-use.
  */
 export async function editorAction(_prev: FormState, form: FormData): Promise<FormState> {
   const saved = await save(form);
   if (!saved.ok || field(form, "intent") !== "submit") return saved;
+  if (!(await verifyTurnstile(field(form, TURNSTILE_FIELD)))) return { ok: false, errors: { _form: "captchaFailed" } };
   const id = field(form, "id");
   const result = await submitSubmission(await getActor(), id);
   if (!result.ok) return { ok: false, errors: result.errors };

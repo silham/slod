@@ -1,8 +1,10 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { codeText } from "@/i18n/codes";
+import { Turnstile } from "@/components/security/turnstile";
+import { TURNSTILE_FIELD } from "@/lib/turnstile";
 import { submitWithoutReset } from "@/components/forms/use-action-submit";
 import { buttonVariants } from "@/components/ui/button";
 import { FormMessage } from "@/components/auth/auth-form-parts";
@@ -21,12 +23,14 @@ export function SubmissionEditor({
   values,
   options,
   initialErrors,
+  turnstileSiteKey,
 }: {
   id: string;
   locale: string;
   values: EditorValues;
   options: Pick<DatasetOptions, "sources">;
   initialErrors?: Record<string, string>;
+  turnstileSiteKey: string | null;
 }) {
   const t = useTranslations("Submit");
   const errorsT = useTranslations("Submit.errors");
@@ -34,6 +38,10 @@ export function SubmissionEditor({
   const [state, dispatch, pending] = useActionState(editorAction, { ...initial, errors: initialErrors ?? {} });
   const formRef = useRef<HTMLFormElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [token, setToken] = useState("");
+  const [lastIntent, setLastIntent] = useState<"save" | "submit">("save");
+  // Submit was pressed before the security check had finished.
+  const [unverified, setUnverified] = useState(false);
 
   useEffect(
     () => () => {
@@ -49,6 +57,7 @@ export function SubmissionEditor({
       if (!form) return;
       const data = new FormData(form);
       data.set("intent", "save");
+      setLastIntent("save");
       startTransition(() => dispatch(data));
     }, AUTOSAVE_MS);
   }
@@ -67,7 +76,13 @@ export function SubmissionEditor({
       action={dispatch}
       onInput={scheduleAutosave}
       onSubmit={(e) => {
+        const submitting = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "submit";
+        // Sending now would only be refused, and would restart a check in progress.
+        const waiting = submitting && Boolean(turnstileSiteKey) && !token;
+        setUnverified(waiting);
+        if (waiting) return e.preventDefault();
         cancelAutosave();
+        setLastIntent(submitting ? "submit" : "save");
         submitWithoutReset(e, dispatch);
       }}
       noValidate
@@ -78,8 +93,14 @@ export function SubmissionEditor({
 
       <SuggestionFields values={values} errors={errors} sources={options.sources} />
 
+      <input type="hidden" name={TURNSTILE_FIELD} value={token} />
+      {turnstileSiteKey ? (
+        <Turnstile siteKey={turnstileSiteKey} onToken={setToken} resetSignal={lastIntent === "submit" && !state.ok ? state : null} />
+      ) : null}
+
       <div className="sticky bottom-0 z-10 -mx-4 space-y-3 border-t bg-card px-4 py-4 sm:mx-0 sm:rounded-md sm:border">
         <div aria-live="polite" className="space-y-2">
+          {unverified && !token ? <FormMessage kind="error">{errorsT("captchaFailed")}</FormMessage> : null}
           {formError ? <FormMessage kind="error">{codeText(errorsT, formError, "generic")}</FormMessage> : null}
           {!formError && hasFieldErrors ? <FormMessage kind="error">{t("fixErrors")}</FormMessage> : null}
           {state.ok && state.savedAt ? (

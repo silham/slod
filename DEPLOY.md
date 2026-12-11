@@ -71,6 +71,7 @@ Coolify makes a new variable available at build time and at runtime. The build n
 Optional:
 
 - **GitHub or Google sign-in:** `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, or `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. These **must** be available at build time, because the sign-in pages are built with them. Redeploy after changing them. The callback URL is `https://your-domain/api/auth/callback/github` (or `/google`).
+- **Bot check (Cloudflare Turnstile)** on sign-up and "Submit for review": create a widget for your domain in the Cloudflare dashboard, then set `TURNSTILE_SITE_KEY` (build time and runtime) and `TURNSTILE_SECRET_KEY` (runtime only). Set both or neither: with only the secret, nobody can sign up or submit. Redeploy after changing the site key.
 - **API rate limit:** `API_RATE_LIMIT_PER_MINUTE` (default 60). Make it available at build time as well as runtime, because the API documentation states the number.
 - **Upload limit:** `UPLOAD_MAX_BYTES` (default 104857600), runtime only. Set the same value on the worker.
 

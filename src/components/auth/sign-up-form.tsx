@@ -3,17 +3,34 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { authClient } from "@/lib/auth-client";
+import { Turnstile } from "@/components/security/turnstile";
 import { buttonVariants } from "@/components/ui/button";
 import { Field, FormMessage, SocialButtons, type Providers } from "./auth-form-parts";
 
-export function SignUpForm({ providers, callbackURL }: { providers: Providers; callbackURL: string }) {
+export function SignUpForm({
+  providers,
+  callbackURL,
+  turnstileSiteKey,
+}: {
+  providers: Providers;
+  callbackURL: string;
+  turnstileSiteKey: string | null;
+}) {
   const t = useTranslations("Auth");
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState<{ kind: "error" | "success"; message: string } | null>(null);
 
+  const [token, setToken] = useState("");
+  // Bumped after a failed attempt: the server has spent the token.
+  const [attempt, setAttempt] = useState(0);
+
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    if (turnstileSiteKey && !token) {
+      setStatus({ kind: "error", message: t("captchaFailed") });
+      return;
+    }
     setPending(true);
     setStatus(null);
     const { error } = await authClient.signUp.email({
@@ -21,11 +38,14 @@ export function SignUpForm({ providers, callbackURL }: { providers: Providers; c
       email: String(form.get("email")),
       password: String(form.get("password")),
       callbackURL,
+      fetchOptions: token ? { headers: { "x-captcha-response": token } } : undefined,
     });
     setPending(false);
     // An existing address gets the same response, so sign-up cannot be used to probe accounts.
     if (error && error.code !== "USER_ALREADY_EXISTS" && error.code !== "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") {
-      setStatus({ kind: "error", message: t("errorGeneric") });
+      const captcha = error.code === "VERIFICATION_FAILED" || error.code === "MISSING_RESPONSE";
+      setStatus({ kind: "error", message: t(captcha ? "captchaFailed" : "errorGeneric") });
+      setAttempt((n) => n + 1);
       return;
     }
     event.currentTarget?.reset?.();
@@ -51,6 +71,7 @@ export function SignUpForm({ providers, callbackURL }: { providers: Providers; c
           minLength={10}
           maxLength={128}
         />
+        {turnstileSiteKey ? <Turnstile siteKey={turnstileSiteKey} onToken={setToken} resetSignal={attempt} /> : null}
         <button type="submit" disabled={pending} className={`${buttonVariants({ size: "lg" })} w-full`}>
           {pending ? t("submitting") : t("signUp")}
         </button>

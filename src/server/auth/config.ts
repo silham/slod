@@ -2,7 +2,7 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
-import { admin, magicLink } from "better-auth/plugins";
+import { admin, captcha, magicLink } from "better-auth/plugins";
 import { createAccessControl } from "better-auth/plugins/access";
 import { db } from "@/server/db";
 import { sendEmail } from "@/server/lib/email";
@@ -163,6 +163,10 @@ export const auth = betterAuth({
         });
       },
     }),
+    // Bot check on password sign-up only: the plugin's default list also covers sign-in, which sends no token.
+    ...(process.env.TURNSTILE_SECRET_KEY
+      ? [captcha({ provider: "cloudflare-turnstile", secretKey: process.env.TURNSTILE_SECRET_KEY, endpoints: ["/sign-up/email"] })]
+      : []),
     // Must be last: lets server actions set auth cookies.
     nextCookies(),
   ],

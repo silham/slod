@@ -20,6 +20,7 @@ import {
   suggestionEditorValues,
   summarizeRetrieved,
 } from "@/server/modules/contributions/editor-values";
+import { turnstileSiteKey } from "@/server/lib/turnstile";
 import { getSubmissionFormOptions } from "@/server/modules/contributions/options";
 import { datasetDraftSchema, suggestionDraftSchema } from "@/server/modules/contributions/schemas";
 import { getOwnSubmission } from "@/server/modules/contributions/service";
@@ -101,6 +102,7 @@ async function Editor({ locale, id }: { locale: Locale; id: string }) {
         {header}
         {notices}
         <SubmissionEditor
+          turnstileSiteKey={turnstileSiteKey()}
           id={submission.id}
           locale={locale}
           values={suggestionEditorValues(suggestionDraftSchema.catch({}).parse(submission.proposedMetadata ?? {}))}
@@ -190,6 +192,7 @@ async function Editor({ locale, id }: { locale: Locale; id: string }) {
       {header}
       {notices}
       <SubmissionWizard
+        turnstileSiteKey={turnstileSiteKey()}
         id={submission.id}
         locale={locale}
         type={submission.type}
