@@ -229,8 +229,27 @@ model User {
   featuredDatasets    FeaturedDataset[]
   validationRuns      ValidationRun[]
   datasetVersions     DatasetVersion[]
+  apiTokens           ApiToken[]
 
   @@map("users")
+}
+
+/// A personal access token for the submission API. Only the SHA-256 of the token
+/// is stored; the token itself is shown once, when it is created.
+model ApiToken {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  tokenHash     String    @unique @map("token_hash")
+  displayPrefix String    @map("display_prefix")
+  expiresAt     DateTime? @map("expires_at")
+  lastUsedAt    DateTime? @map("last_used_at")
+  revokedAt     DateTime? @map("revoked_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("api_tokens")
 }
 
 model Session {

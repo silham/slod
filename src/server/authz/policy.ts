@@ -22,6 +22,7 @@ export type Action =
   | "submission.read_own"
   | "submission.edit_own"
   | "profile.edit_own"
+  | "api_token.manage_own"
   // reviewer
   | "submission.review"
   | "validation.read"
@@ -50,6 +51,7 @@ const MINIMUM_ROLE: Record<Action, Role> = {
   "submission.read_own": "contributor",
   "submission.edit_own": "contributor",
   "profile.edit_own": "contributor",
+  "api_token.manage_own": "contributor",
   "submission.review": "reviewer",
   "validation.read": "reviewer",
   "validation.rerun": "reviewer",

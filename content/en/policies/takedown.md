@@ -10,7 +10,7 @@ If you believe a dataset listed on SLOD infringes your rights, or that it contai
 - a description of the concern and of your relationship to the material;
 - how we can contact you.
 
-Use the "Report a problem" option on the dataset page. A dedicated takedown contact address will be published here before contributor accounts launch.
+Use the "Report a problem" option on the dataset page. You can also email [hello@slod.org](mailto:hello@slod.org).
 
 ## What happens next
 

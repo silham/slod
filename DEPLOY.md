@@ -73,6 +73,7 @@ Optional:
 - **GitHub or Google sign-in:** `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, or `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. These **must** be available at build time, because the sign-in pages are built with them. Redeploy after changing them. The callback URL is `https://your-domain/api/auth/callback/github` (or `/google`).
 - **Bot check (Cloudflare Turnstile)** on sign-up and "Submit for review": create a widget for your domain in the Cloudflare dashboard, then set `TURNSTILE_SITE_KEY` (build time and runtime) and `TURNSTILE_SECRET_KEY` (runtime only). Set both or neither: with only the secret, nobody can sign up or submit. Redeploy after changing the site key.
 - **API rate limit:** `API_RATE_LIMIT_PER_MINUTE` (default 60). Make it available at build time as well as runtime, because the API documentation states the number.
+- **API write limit:** `API_WRITE_RATE_LIMIT_PER_MINUTE` (default 30), per access token, for the submission API. Same rule: build time as well as runtime. Access tokens are created by contributors at `/dashboard/tokens`; there is nothing to configure for them.
 - **Upload limit:** `UPLOAD_MAX_BYTES` (default 104857600), runtime only. Set the same value on the worker.
 
 Do not set `SEED_DEMO`. Upstash is not needed while there is one web instance.
@@ -141,6 +142,92 @@ Nobody can review their own submission, so create a second account with a differ
 - **Rolling back** in Coolify restores the old app, not the old database.
 - **Changing `NEXT_PUBLIC_SITE_URL`** or the sign-in credentials needs a redeploy, not only a restart.
 - To avoid rebuilding the worker on every push, set its watch paths to `worker/**` and `docker-compose.worker.yml`.
+- To deploy from a terminal, or to hand the job to an AI agent, see [Deploying with the Coolify CLI](#deploying-with-the-coolify-cli-for-ai-agents).
+
+## Deploying with the Coolify CLI (for AI agents)
+
+This section is for releasing and changing an existing SLOD deployment with the [`coolify` CLI](https://github.com/coollabsio/coolify-cli). It assumes the web app and worker from sections 2 and 4 already exist and are named `slod-web` and `slod-worker`. If they are named differently, ask the owner.
+
+### Rules
+
+- **Deploy only when the owner asks.** Auto deploy is off, so merging to `main` changes nothing in production until you deploy.
+- **Use the CLI, not a Coolify MCP connector.** The connector may be signed in to a different account that has no SLOD.
+- **Do not create, delete or move anything in Coolify**, or change its domains, unless the owner asks.
+- **Keep secrets and identifiers out of chat, commits and pull requests.** The repository is public. Never use `--show-sensitive`, `-s` or `--debug`, which print secret values. Do not write Coolify UUIDs, server addresses or tokens into the repository; look them up with the CLI when you need them.
+
+### Connect
+
+```bash
+coolify context list              # pick the context whose team owns SLOD
+coolify context verify --context <name>
+```
+
+Add `--context <name>` to each command, or run `coolify context use <name>` once. If there is no working context, the owner creates an API token in Coolify with write and deploy permission, then adds it with `coolify context add` (see `coolify context add --help`). Never ask for the token in chat.
+
+Commands that act on one application take its UUID:
+
+```bash
+WEB=$(coolify app list --format json | python3 -c 'import json,sys; print(next(a["uuid"] for a in json.load(sys.stdin) if a["name"]=="slod-web"))')
+```
+
+### Release the web app
+
+1. Merge the pull request into `main` and wait for CI to pass.
+2. Add or change any environment variable the release needs (next section). Do this **before** deploying, because build-time variables are read during the build.
+3. Start the deployment. It prints a deployment UUID:
+
+   ```bash
+   coolify deploy name slod-web
+   ```
+
+4. Poll until the status is `finished` or `failed`. A build takes several minutes, so check every 15 to 30 seconds:
+
+   ```bash
+   coolify deploy get <deployment-uuid> --format json
+   ```
+
+   On failure, read the build log: `coolify app deployments logs $WEB`. The build applies migrations before it compiles, so a failed build can still leave the database migrated.
+
+5. Confirm the app is healthy and serving the commit you merged:
+
+   ```bash
+   coolify app get $WEB --format json     # "status" should be running:healthy
+   for p in / /sign-up /sign-in /api/v1/statistics /sitemap.xml; do
+     curl -s -o /dev/null -w "$p %{http_code}\n" https://your-domain$p
+   done
+   ```
+
+6. If the bot check is on, confirm the server enforces it. This request creates no account and should answer `400` with `MISSING_RESPONSE`:
+
+   ```bash
+   curl -s -X POST https://your-domain/api/auth/sign-up/email \
+     -H 'content-type: application/json' -H 'origin: https://your-domain' -d '{}'
+   ```
+
+   An agent cannot pass the widget itself. Ask the owner to create an account, and to sign in with GitHub if that is enabled.
+
+Redeploy the worker only when `worker/**` or `docker-compose.worker.yml` changed: `coolify deploy name slod-worker`. Its first start can take minutes while ClamAV loads its signatures.
+
+### Environment variables
+
+```bash
+coolify app env list $WEB --format json     # names and flags only; values stay hidden
+coolify app env create $WEB --key NAME --value "$VALUE" --is-literal --build-time=false
+coolify app env update $WEB NAME --value "$VALUE" --is-literal --build-time=false
+coolify app env delete $WEB <env-uuid>      # take the uuid from the list
+```
+
+- **Choose the build-time flag from the table in section 2.** The CLI makes every variable available at build time and runtime unless you pass `--build-time=false`. Repeat the flags on `update`, because they reset to those defaults.
+- **Read values from a shell variable or a file you were given**, not from text you type into a command in front of the owner.
+- **Do not use `coolify app env sync --file .env`.** It writes every variable in the file, so a local `.env` would overwrite production's database URL, site address and keys.
+- **A change needs a deploy, not a restart,** if the variable is read at build time: `NEXT_PUBLIC_SITE_URL`, the database URLs, the GitHub and Google sign-in credentials and `TURNSTILE_SITE_KEY`. `coolify app restart $WEB` reloads runtime variables only and does not rebuild.
+
+### When something goes wrong
+
+- **Runtime logs:** `coolify app logs $WEB --lines 200`. For the worker, pass `--service worker`.
+- **Stop a build in progress:** `coolify deploy cancel <deployment-uuid>`.
+- **Roll back the app:** `coolify app rollback images $WEB` lists the previous builds, and `coolify app rollback run $WEB --commit <sha>` redeploys one. This does not undo database migrations, which is why migrations stay additive.
+- **Sign-up or submit is locked by the bot check:** delete both `TURNSTILE_` variables and deploy again. The check turns itself off when the secret is missing. The usual cause is that the widget in Cloudflare does not list the site's domain.
 
 ## Troubleshooting
 

@@ -43,7 +43,7 @@ export async function requestUpload(
   actor: Actor,
   submissionId: string,
   input: { name: unknown; size: unknown },
-): Promise<Result<{ fileId: string; url: string; headers: Record<string, string> }>> {
+): Promise<Result<{ fileId: string; url: string; headers: Record<string, string>; expiresInSeconds: number }>> {
   const own = await ownUploadSubmission(actor, submissionId);
   if (!own.ok) return own.error;
   if (!isStorageConfigured()) return fail("storageUnavailable");
@@ -70,7 +70,7 @@ export async function requestUpload(
     data: { id: fileId, submissionId, originalName: name, storageKey, byteSize: BigInt(size), status: "PENDING_UPLOAD" },
   });
   const signed = await presignPut(storageKey, size);
-  return { ok: true, fileId, url: signed.url, headers: signed.headers };
+  return { ok: true, fileId, url: signed.url, headers: signed.headers, expiresInSeconds: signed.expiresInSeconds };
 }
 
 /**

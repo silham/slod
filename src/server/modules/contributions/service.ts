@@ -198,7 +198,7 @@ export async function createSubmission(actor: Actor, type: SubmissionType): Prom
  * is untouched until a reviewer approves the UPDATE submission (M3).
  * Re-uses an open update submission for the same dataset instead of creating another.
  */
-export async function createUpdateSubmission(actor: Actor, datasetId: string): Promise<Result<{ id: string }>> {
+export async function createUpdateSubmission(actor: Actor, datasetId: string): Promise<Result<{ id: string; reused: boolean }>> {
   if (!actor || !can(actor, "submission.create") || !isUuid(datasetId)) return fail("forbidden");
   const dataset = await db.dataset.findFirst({
     where: { ...publishedDatasetWhere, id: datasetId, contributor: { userId: actor.userId } },
@@ -217,7 +217,7 @@ export async function createUpdateSubmission(actor: Actor, datasetId: string): P
     },
     select: { id: true },
   });
-  if (open) return { ok: true, id: open.id };
+  if (open) return { ok: true, id: open.id, reused: true };
 
   const recent = await db.submission.count({
     where: { submitterId: actor.userId, createdAt: { gte: new Date(Date.now() - DAY_MS) } },
@@ -239,7 +239,7 @@ export async function createUpdateSubmission(actor: Actor, datasetId: string): P
     },
     select: { id: true },
   });
-  return { ok: true, id: created.id };
+  return { ok: true, id: created.id, reused: false };
 }
 
 /** A published dataset as a draft proposal: the starting point of an update, and the "before" side of its diff. */

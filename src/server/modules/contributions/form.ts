@@ -1,4 +1,7 @@
+import { hiddenByLicence, normalizeDatasetDraft } from "./normalize";
 import type { DatasetDraft, SuggestionDraft } from "./schemas";
+
+export { hiddenByLicence };
 
 /**
  * FormData -> proposal input. Only known keys are read; empty strings mean
@@ -59,14 +62,6 @@ function rows<K extends string>(form: FormData, prefix: string, keys: readonly K
   return out;
 }
 
-/** Licence fields that do not apply to the chosen licence, and are hidden in the form. */
-export function hiddenByLicence(licenseId: unknown): string[] {
-  if (licenseId === "custom") return ["redistributionNotes"];
-  if (licenseId === "unknown") return ["licenseName", "licenseUrl"];
-  if (typeof licenseId === "string" && licenseId) return ["licenseName", "licenseUrl", "redistributionNotes"];
-  return [];
-}
-
 /** "name | type | description | units" per line. */
 export function parseDictionaryText(value: string | undefined): DatasetDraft["dataDictionary"] {
   if (!value) return undefined;
@@ -91,26 +86,16 @@ export function datasetDraftFromForm(form: FormData): Record<string, unknown> {
     const v = str(form, key);
     if (v !== undefined) out[key] = v;
   }
-  // Fields the chosen licence hides are still in the form; never keep their stale values.
-  for (const key of hiddenByLicence(out.licenseId)) delete out[key];
   const notApplicable = form.get("originalSourceNotApplicable") === "on";
   const keywords = str(form, "keywords");
-  if (keywords !== undefined) {
-    out.keywords = [
-      ...new Set(
-        keywords
-          .split(",")
-          .map((k) => k.trim())
-          .filter(Boolean),
-      ),
-    ];
-  }
+  if (keywords !== undefined) out.keywords = keywords.split(",");
   out.sources = notApplicable ? [] : rows(form, "sources", SOURCE_KEYS);
   out.links = rows(form, "links", LINK_KEYS);
   out.originalSourceNotApplicable = notApplicable;
   const dictionary = parseDictionaryText(str(form, "dataDictionary"));
   if (dictionary) out.dataDictionary = dictionary;
-  return out;
+  // Shared with the API: trims, de-duplicates keywords and drops fields the licence hides.
+  return normalizeDatasetDraft(out);
 }
 
 const SUGGESTION_TEXT_KEYS = [

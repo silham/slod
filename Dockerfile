@@ -25,6 +25,7 @@ ARG NEXT_PUBLIC_SITE_URL
 # and the sign-in pages decide which provider buttons to show. The sign-up page also needs the
 # Turnstile site key (public); the secret key is runtime only.
 ARG API_RATE_LIMIT_PER_MINUTE
+ARG API_WRITE_RATE_LIMIT_PER_MINUTE
 ARG GITHUB_CLIENT_ID
 ARG GITHUB_CLIENT_SECRET
 ARG GOOGLE_CLIENT_ID

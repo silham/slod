@@ -27,6 +27,12 @@ export function apiLimit(): number {
   return Number.isInteger(n) && n > 0 ? n : 60;
 }
 
+/** Write requests allowed per token per minute (submission API). */
+export function apiWriteLimit(): number {
+  const n = Number(process.env.API_WRITE_RATE_LIMIT_PER_MINUTE);
+  return Number.isInteger(n) && n > 0 ? n : 30;
+}
+
 function windowOf(windowMs: number, now: number) {
   const index = Math.floor(now / windowMs);
   return { index, resetAt: (index + 1) * windowMs };
