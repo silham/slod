@@ -9,6 +9,9 @@ import { POLICY_SLUGS, isPolicySlug, loadContentPage } from "@/server/modules/co
 /** Unknown policy slugs get a real 404 from src/proxy.ts; notFound() here is the fallback. */
 export const instant = false;
 
+/** Policies that are final and so are shown without the working-draft notice. */
+const FINAL_POLICIES = new Set<string>(["privacy", "terms"]);
+
 export function generateStaticParams() {
   return POLICY_SLUGS.map((slug) => ({ slug }));
 }
@@ -32,7 +35,7 @@ export default async function PolicyPage({ params }: PageProps<"/[locale]/polici
   return (
     <ContentPageView
       page={page}
-      notice={t("draftNotice")}
+      notice={FINAL_POLICIES.has(slug) ? undefined : t("draftNotice")}
       breadcrumb={<p className="mb-3 text-sm text-muted-foreground">{t("breadcrumb")}</p>}
       aside={<OtherPolicies locale={locale} current={slug} heading={t("otherPolicies")} />}
     />
