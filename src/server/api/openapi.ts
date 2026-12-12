@@ -1,12 +1,24 @@
 import "server-only";
+import { z } from "zod";
 import { siteUrl } from "@/lib/site";
+import { FileStatus, InspectionStatus, SubmissionKind, SubmissionStatus, SubmissionType } from "@/generated/prisma/enums";
 import { HOSTING_PROVIDERS, MAX_PAGE, SORTS, VERIFICATION_LEVELS } from "@/server/modules/discovery/params";
 import { API_BASE, DEFAULT_PAGE_SIZE } from "./http";
-import { apiLimit } from "./rate-limit";
+import { ERROR_CODES } from "./envelope";
+import { apiLimit, apiWriteLimit } from "./rate-limit";
 import type { datasetQueryShape } from "./params";
+import {
+  createBodySchema,
+  datasetMetadataSchema,
+  patchBodySchema,
+  repositoryBodySchema,
+  suggestionMetadataSchema,
+  uploadBodySchema,
+} from "./submission-schemas";
 
 /**
- * OpenAPI 3.1 description of the public API, served at /api/v1/openapi.json
+ * OpenAPI 3.1 description of the API (the public catalogue, read-only and
+ * anonymous, and the submission endpoints, which need a personal access token), served at /api/v1/openapi.json
  * and rendered on the /developers page. Parameter descriptions are keyed by
  * the strict schema's own keys (a missing or extra one is a type error), and
  * a test checks that the paths here match the route files.
@@ -63,6 +75,30 @@ const errors = {
 };
 const notFound = { "404": { description: "No published record matches.", content: json(ref("Error")) } };
 
+/** Responses every submission endpoint can give. */
+const authErrors = {
+  "401": { description: "The token is missing, malformed, unknown, revoked or expired.", content: json(ref("Error")) },
+  "403": { description: "The account is suspended, or its email address is not verified (writes only).", content: json(ref("Error")) },
+  "429": { description: "Rate limit exceeded. See the Retry-After header.", content: json(ref("Error")) },
+};
+const bodyErrors = {
+  "400": { description: "The body is not valid JSON.", content: json(ref("Error")) },
+  "413": { description: "The body is too large.", content: json(ref("Error")) },
+  "415": { description: "The body is not sent as application/json.", content: json(ref("Error")) },
+  "422": { description: "Some fields are not valid. details names each one.", content: json(ref("ValidationError")) },
+};
+const submissionNotFound = { "404": { description: "No submission of yours matches this path.", content: json(ref("Error")) } };
+const conflict = { "409": { description: "The submission can no longer be changed.", content: json(ref("Error")) } };
+const jsonBody = (schema: string) => ({ required: true, content: json(ref(schema)) });
+const submissionId = { name: "id", in: "path", required: true, description: "Submission id.", schema: { type: "string", format: "uuid" } };
+const fileId = {
+  name: "fileId",
+  in: "path",
+  required: true,
+  description: "File id, from the upload ticket.",
+  schema: { type: "string", format: "uuid" },
+};
+
 /** The endpoints, in documentation order. */
 export const ENDPOINTS = [
   "/datasets",
@@ -75,6 +111,13 @@ export const ENDPOINTS = [
   "/contributors",
   "/collections",
   "/statistics",
+  "/submissions",
+  "/submissions/{id}",
+  "/submissions/{id}/repository",
+  "/submissions/{id}/files",
+  "/submissions/{id}/files/{fileId}",
+  "/submissions/{id}/files/{fileId}/complete",
+  "/submissions/{id}/submit",
 ] as const;
 
 const nullableString = { type: ["string", "null"] };
@@ -110,10 +153,7 @@ const SCHEMAS: Record<string, Schema> = {
       required: ["code", "message"],
       additionalProperties: false,
       properties: {
-        code: {
-          type: "string",
-          enum: ["invalid_parameter", "not_found", "method_not_allowed", "rate_limited", "not_implemented", "internal_error"],
-        },
+        code: { type: "string", enum: [...ERROR_CODES] },
         message: str,
         details: arrayOf(obj({ parameter: str, message: str })),
       },
@@ -300,10 +340,135 @@ const SCHEMAS: Record<string, Schema> = {
     datasetsByCategory: arrayOf(obj({ slug: str, name: str, datasets: int })),
   }),
   ApiIndex: obj({ name: str, version: str, documentation: url, openapi: url, endpoints: arrayOf(url) }),
+
+  // ── Submissions (token required) ──────────────────────────────────────────
+  ValidationError: obj({
+    error: obj({
+      code: { type: "string", enum: ["validation_failed"] },
+      message: str,
+      details: arrayOf(
+        obj(
+          { field: nullableString, code: str, message: str },
+          { description: "field is a dotted path relative to metadata, such as sources.0.source. Null means the request as a whole." },
+        ),
+      ),
+    }),
+  }),
+  SubmissionFile: obj({
+    id: str,
+    name: str,
+    byteSize: int,
+    status: { type: "string", enum: Object.values(FileStatus) },
+    rejectionReason: nullableString,
+    rejectionMessage: nullableString,
+    detectedMimeType: nullableString,
+    rows: { type: ["integer", "null"] },
+    columns: { type: ["integer", "null"] },
+  }),
+  SubmissionSummary: obj({
+    id: str,
+    type: { type: "string", enum: Object.values(SubmissionType) },
+    kind: { type: "string", enum: Object.values(SubmissionKind) },
+    status: { type: "string", enum: Object.values(SubmissionStatus) },
+    title: nullableString,
+    dataset: nullableObj({ slug: str, title: str, url }),
+    submittedAt: nullableDateTime,
+    updatedAt: dateTime,
+    url,
+  }),
+  Submission: obj(
+    {
+      id: str,
+      type: { type: "string", enum: Object.values(SubmissionType) },
+      kind: { type: "string", enum: Object.values(SubmissionKind) },
+      status: { type: "string", enum: Object.values(SubmissionStatus) },
+      title: nullableString,
+      dataset: nullableObj({ slug: str, title: str, url }, { description: "The published dataset an UPDATE submission changes." }),
+      metadata: { type: "object", description: "The proposal so far, in the shape PATCH accepts: slugs, not ids." },
+      repository: nullableObj({
+        url,
+        provider: nullableString,
+        inspection: obj({
+          status: { type: ["string", "null"], enum: [...Object.values(InspectionStatus), null] },
+          error: nullableString,
+          message: nullableString,
+          inspectedAt: nullableDateTime,
+        }),
+        retrieved: nullableObj(
+          {
+            provider: nullableString,
+            title: nullableString,
+            description: nullableString,
+            licenseHint: nullableString,
+            licenseSuggestion: nullableObj({ id: str, name: str }),
+            publicationDate: nullableString,
+            keywords: arrayOf(str),
+            fileCount: int,
+            warnings: arrayOf(str),
+          },
+          { description: "What the repository's own metadata says, once the check has succeeded." },
+        ),
+      }),
+      files: arrayOf(ref("SubmissionFile")),
+      decisionNote: nullableString,
+      submittedAt: nullableDateTime,
+      decidedAt: nullableDateTime,
+      createdAt: dateTime,
+      updatedAt: dateTime,
+      links: obj({ self: url, submit: url, dashboard: url }),
+    },
+    { description: "A submission of yours. Only you (and reviewers) can see it." },
+  ),
+  UploadTicket: obj({
+    file: obj({ id: str, name: str, byteSize: int, status: { type: "string", enum: ["PENDING_UPLOAD"] } }),
+    upload: obj(
+      {
+        method: { type: "string", enum: ["PUT"] },
+        url,
+        headers: { type: "object", additionalProperties: { type: "string" } },
+        expiresAt: dateTime,
+      },
+      { description: "PUT exactly byteSize bytes to url with these headers. The size is part of the signature." },
+    ),
+    links: obj({ complete: url }),
+  }),
+  ...requestSchemas(),
 };
 
+/** JSON Schema for a request body, from the same zod schema the server validates it with. */
+function bodySchema(schema: z.ZodType): Schema {
+  const generated = z.toJSONSchema(schema, { io: "input", unrepresentable: "any", reused: "inline" }) as Schema;
+  delete generated.$schema;
+  return generated;
+}
+
+function requestSchemas(): Record<string, Schema> {
+  return {
+    DatasetMetadata: {
+      ...bodySchema(datasetMetadataSchema),
+      description:
+        "Fields of a dataset proposal. Every field is optional in a draft and may be null, which removes it. category, subcategory and sources[].source are slugs from /categories and /sources.",
+    },
+    SuggestionMetadata: {
+      ...bodySchema(suggestionMetadataSchema),
+      description: "Fields of a government-source suggestion. existingSource is a source slug from /sources.",
+    },
+    SubmissionCreate: {
+      ...bodySchema(createBodySchema),
+      description:
+        "Give type to start a new submission, or dataset (the slug of one of your published datasets) to propose an update to it. metadata follows DatasetMetadata, or SuggestionMetadata for GOVERNMENT_SOURCE.",
+    },
+    SubmissionPatch: {
+      ...bodySchema(patchBodySchema),
+      description: "A partial update: keys you send replace those in the draft, null removes a key, and arrays are replaced whole.",
+    },
+    RepositoryInput: bodySchema(repositoryBodySchema),
+    UploadRequest: bodySchema(uploadBodySchema),
+  };
+}
+
 export function openApiDocument() {
-  const paths: Record<(typeof ENDPOINTS)[number], unknown> = {
+  const paths: Record<(typeof ENDPOINTS)[number], Record<string, Record<string, unknown>>> = {
     "/datasets": {
       get: {
         operationId: "listDatasets",
@@ -404,7 +569,151 @@ export function openApiDocument() {
         responses: { "200": { description: "The statistics.", content: json(one("Statistics")) }, ...errors },
       },
     },
+    "/submissions": {
+      get: {
+        operationId: "listSubmissions",
+        summary: "Your submissions",
+        description: "Every submission of yours, most recently changed first.",
+        parameters: pageParams,
+        responses: {
+          "200": { description: "A page of your submissions.", content: json(listOf("SubmissionSummary")) },
+          ...authErrors,
+          "400": errors["400"],
+        },
+      },
+      post: {
+        operationId: "createSubmission",
+        summary: "Start a submission",
+        description:
+          "Start a new submission with type, or an update to one of your published datasets with dataset. metadata is optional and is validated before anything is created. Starting an update while one is open returns the open one (200).",
+        requestBody: jsonBody("SubmissionCreate"),
+        responses: {
+          "201": { description: "The new draft. Location points at it.", content: json(one("Submission")) },
+          "200": { description: "An update to this dataset was already open; here it is.", content: json(one("Submission")) },
+          ...authErrors,
+          ...bodyErrors,
+          "404": { description: "No published dataset of yours has this slug.", content: json(ref("Error")) },
+        },
+      },
+    },
+    "/submissions/{id}": {
+      get: {
+        operationId: "getSubmission",
+        summary: "A submission",
+        description: "Its draft, repository check, files and the reviewer's decision note. Poll this for status.",
+        parameters: [submissionId],
+        responses: { "200": { description: "The submission.", content: json(one("Submission")) }, ...submissionNotFound, ...authErrors },
+      },
+      patch: {
+        operationId: "updateSubmission",
+        summary: "Edit a draft",
+        description:
+          "Merge metadata into the draft. Allowed while the submission is a draft or needs changes. Fields are checked as you save, so an incomplete draft is fine; completeness is checked on submit.",
+        parameters: [submissionId],
+        requestBody: jsonBody("SubmissionPatch"),
+        responses: {
+          "200": { description: "The updated submission.", content: json(one("Submission")) },
+          ...submissionNotFound,
+          ...conflict,
+          ...authErrors,
+          ...bodyErrors,
+        },
+      },
+      delete: {
+        operationId: "deleteSubmission",
+        summary: "Delete a draft",
+        description: "Only a draft that has never been submitted.",
+        parameters: [submissionId],
+        responses: { "204": { description: "Deleted." }, ...submissionNotFound, ...conflict, ...authErrors },
+      },
+    },
+    "/submissions/{id}/repository": {
+      put: {
+        operationId: "setSubmissionRepository",
+        summary: "Set the repository",
+        description:
+          "For an EXTERNAL_REPOSITORY submission. The address is checked in the background; poll the submission for repository.inspection.status.",
+        parameters: [submissionId],
+        requestBody: jsonBody("RepositoryInput"),
+        responses: {
+          "202": { description: "Accepted. The check is pending.", content: json(one("Submission")) },
+          ...submissionNotFound,
+          ...conflict,
+          ...authErrors,
+          ...bodyErrors,
+        },
+      },
+    },
+    "/submissions/{id}/files": {
+      post: {
+        operationId: "requestSubmissionUpload",
+        summary: "Ask to upload a file",
+        description:
+          "For a DIRECT_UPLOAD submission. Returns a presigned URL: PUT exactly byteSize bytes to it, then call the complete endpoint.",
+        parameters: [submissionId],
+        requestBody: jsonBody("UploadRequest"),
+        responses: {
+          "201": { description: "An upload ticket.", content: json(one("UploadTicket")) },
+          ...submissionNotFound,
+          ...conflict,
+          ...authErrors,
+          ...bodyErrors,
+          "503": { description: "File uploads are not available.", content: json(ref("Error")) },
+        },
+      },
+    },
+    "/submissions/{id}/files/{fileId}": {
+      delete: {
+        operationId: "deleteSubmissionFile",
+        summary: "Remove a file",
+        parameters: [submissionId, fileId],
+        responses: { "204": { description: "Removed." }, ...submissionNotFound, ...conflict, ...authErrors },
+      },
+    },
+    "/submissions/{id}/files/{fileId}/complete": {
+      post: {
+        operationId: "completeSubmissionUpload",
+        summary: "Finish an upload",
+        description:
+          "Call after the PUT. The file is checked and scanned in the background; poll the submission for files[].status to reach ACCEPTED or REJECTED.",
+        parameters: [submissionId, fileId],
+        responses: {
+          "202": { description: "Accepted. The file is quarantined until its checks pass.", content: json(one("SubmissionFile")) },
+          ...submissionNotFound,
+          ...conflict,
+          ...authErrors,
+          "422": {
+            description: "The upload is missing or its size differs from what was declared.",
+            content: json(ref("ValidationError")),
+          },
+        },
+      },
+    },
+    "/submissions/{id}/submit": {
+      post: {
+        operationId: "submitSubmission",
+        summary: "Send for review",
+        description: "Checks the draft is complete, then sends it to a reviewer. Nothing is published until a person approves it.",
+        parameters: [submissionId],
+        responses: {
+          "200": { description: "The submission, now in review.", content: json(one("Submission")) },
+          ...submissionNotFound,
+          ...conflict,
+          ...authErrors,
+          "422": { description: "The draft is not complete. details names what is missing.", content: json(ref("ValidationError")) },
+        },
+      },
+    },
   };
+
+  // Tag every operation, and mark the submission endpoints as needing a token.
+  for (const [path, item] of Object.entries(paths)) {
+    const secured = path.startsWith("/submissions");
+    for (const operation of Object.values(item)) {
+      operation.tags = [secured ? "Submissions" : "Catalogue"];
+      if (secured) operation.security = [{ personalAccessToken: [] }];
+    }
+  }
 
   return {
     openapi: "3.1.0",
@@ -412,14 +721,29 @@ export function openApiDocument() {
       title: "SLOD public API",
       version: "1.0.0",
       description: [
-        "Read-only access to the published records of the Sri Lanka Open Data Directory, an independent catalogue that is not affiliated with the Government of Sri Lanka.",
+        "Access to the Sri Lanka Open Data Directory, an independent catalogue that is not affiliated with the Government of Sri Lanka. Reading the published catalogue is anonymous and read-only. Submitting datasets needs a personal access token.",
         "Only published catalogue data is available. Datasets themselves are hosted elsewhere: follow each distribution's URLs and check its licence before reuse.",
         `Requests are limited to ${apiLimit()} per minute per client. Every response carries RateLimit-Limit, RateLimit-Remaining and RateLimit-Reset headers.`,
+        `Submission endpoints need a personal access token (Authorization: Bearer slod_pat_…), created in your dashboard, and allow ${apiWriteLimit()} write requests per minute per token. They send no CORS headers: call them from scripts and servers, not from web pages. Everything you submit is reviewed by a person before it is published.`,
         "Errors use one shape: { error: { code, message, details? } }.",
       ].join("\n\n"),
     },
+    tags: [
+      { name: "Catalogue", description: "Published records. Anonymous and read-only." },
+      { name: "Submissions", description: "Propose datasets and updates. Needs a personal access token." },
+    ],
     servers: [{ url: `${siteUrl()}${API_BASE}` }],
     paths,
-    components: { schemas: SCHEMAS },
+    components: {
+      schemas: SCHEMAS,
+      securitySchemes: {
+        personalAccessToken: {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "slod_pat_…",
+          description: "A personal access token from your dashboard (API tokens). Keep it secret; revoke it if it leaks.",
+        },
+      },
+    },
   };
 }

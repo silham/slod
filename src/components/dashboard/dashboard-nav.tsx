@@ -9,6 +9,7 @@ const ITEMS = [
   { href: "/dashboard/submissions", key: "submissions", exact: false },
   { href: "/dashboard/datasets", key: "datasets", exact: false },
   { href: "/dashboard/profile", key: "profile", exact: false },
+  { href: "/dashboard/tokens", key: "tokens", exact: false },
 ] as const;
 
 export function DashboardNav() {

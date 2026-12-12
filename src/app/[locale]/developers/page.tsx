@@ -26,6 +26,11 @@ export default async function Page({ params }: PageProps<"/[locale]/developers">
       <EndpointReference
         labels={{
           endpoints: t("endpoints"),
+          catalogueEndpoints: t("catalogueEndpoints"),
+          submissionEndpoints: t("submissionEndpoints"),
+          authRequired: t("authRequired"),
+          pathParameters: t("pathParameters"),
+          requestBody: t("requestBody"),
           parameters: t("parameters"),
           required: t("required"),
           noParameters: t("noParameters"),

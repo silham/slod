@@ -149,7 +149,11 @@ export async function setUserSuspended(actor: Actor, id: string, suspended: bool
       data: suspended ? { banned: true, banReason: reason!.data, banExpires: null } : { banned: false, banReason: null, banExpires: null },
     });
     // Sessions are read from the database on every request: deleting them signs the user out everywhere.
-    if (suspended) await tx.session.deleteMany({ where: { userId: id } });
+    if (suspended) {
+      await tx.session.deleteMany({ where: { userId: id } });
+      // API tokens are another way in: revoke them too (authentication also refuses suspended users).
+      await tx.apiToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+    }
     await recordAudit(tx, {
       actorId: actor.userId,
       action: suspended ? "user.suspend" : "user.unsuspend",

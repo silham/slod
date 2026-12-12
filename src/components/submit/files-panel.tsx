@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { StalledNotice } from "./stalled-notice";
 import { usePoll } from "./use-poll";
 import { completeUploadAction, removeFileAction, requestUploadAction } from "@/server/actions/contributions";
+import { reportSummary } from "@/lib/file-report";
 
 const ACCEPT = ".csv,.tsv,.json,.geojson,.xlsx,.parquet,.zip";
 
@@ -20,13 +21,6 @@ export type FileView = {
   reason: string | null;
   report: unknown;
 };
-
-function reportSummary(report: unknown): { rows: number | null; columns: number | null } {
-  if (!report || typeof report !== "object") return { rows: null, columns: null };
-  const r = report as Record<string, unknown>;
-  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
-  return { rows: num(r.rowCount), columns: Array.isArray(r.columns) ? r.columns.length : null };
-}
 
 export function FilesPanel({ id, files, maxBytes }: { id: string; files: FileView[]; maxBytes: number }) {
   const t = useTranslations("Submit.files");

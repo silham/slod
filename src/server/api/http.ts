@@ -4,7 +4,11 @@ import { z } from "zod";
 import { siteUrl } from "@/lib/site";
 import { MAX_PAGE } from "@/server/modules/discovery/params";
 import { incrementUsage } from "@/server/modules/usage/counters";
+import { ApiError, BASE_HEADERS, errorResponse } from "./envelope";
 import { API_WINDOW_MS, apiLimit, clientKey, rateLimiter } from "./rate-limit";
+
+export { ApiError, ERROR_CODES, NO_CORS_HEADERS, errorResponse, notAllowed, notFound, readOnly } from "./envelope";
+export type { ErrorCode } from "./envelope";
 
 /**
  * The public API's envelope (spec §14.2): every success is `{ data, meta?, links? }`
@@ -17,34 +21,8 @@ import { API_WINDOW_MS, apiLimit, clientKey, rateLimiter } from "./rate-limit";
 
 export const API_BASE = "/api/v1";
 
-export type ErrorCode = "invalid_parameter" | "not_found" | "method_not_allowed" | "rate_limited" | "not_implemented" | "internal_error";
-
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: ErrorCode,
-    message: string,
-    readonly details?: unknown,
-  ) {
-    super(message);
-  }
-}
-
-export const notFound = (what = "record") => new ApiError(404, "not_found", `No published ${what} matches this path.`);
-
 export type Meta = { page: number; pageSize: number; total: number; pageCount: number };
 export type Body = { data: unknown; meta?: Meta; links?: Record<string, string | null> };
-
-const BASE_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Expose-Headers": "RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After",
-  "X-Content-Type-Options": "nosniff",
-};
-
-export function errorResponse(error: ApiError, extra: Record<string, string> = {}): NextResponse {
-  const body = { error: { code: error.code, message: error.message, ...(error.details ? { details: error.details } : {}) } };
-  return NextResponse.json(body, { status: error.status, headers: { ...BASE_HEADERS, "Cache-Control": "no-store", ...extra } });
-}
 
 function countRequest() {
   try {
@@ -82,12 +60,6 @@ export function apiRoute<C>(handler: (request: NextRequest, ctx: C) => Promise<B
     }
   };
 }
-
-/** Methods other than GET (and HEAD/OPTIONS, which Next answers) get the JSON envelope too. */
-async function methodNotAllowed(): Promise<NextResponse> {
-  return errorResponse(new ApiError(405, "method_not_allowed", "The API is read-only. Use GET."), { Allow: "GET, HEAD, OPTIONS" });
-}
-export const readOnly = { POST: methodNotAllowed, PUT: methodNotAllowed, PATCH: methodNotAllowed, DELETE: methodNotAllowed };
 
 /**
  * Parse query parameters strictly: unknown, repeated or invalid parameters

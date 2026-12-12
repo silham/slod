@@ -36,12 +36,31 @@ const components: Components = {
   img: () => null, // no remote images from contributor content
 };
 
+/** An anchor for a heading made only of text, so pages can link to a section ("#submitting-datasets"). */
+function headingId(children: React.ReactNode): string | undefined {
+  if (typeof children !== "string") return undefined;
+  return (
+    children
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || undefined
+  );
+}
+
 /** SLOD's own editorial pages: real document outline, followed links. */
 const editorialComponents: Components = {
   ...components,
   h1: ({ children }) => <h2 className="heading-serif mt-10 text-3xl">{children}</h2>,
-  h2: ({ children }) => <h2 className="heading-serif mt-10 text-2xl">{children}</h2>,
-  h3: ({ children }) => <h3 className="mt-6 text-lg font-semibold">{children}</h3>,
+  h2: ({ children }) => (
+    <h2 id={headingId(children)} className="heading-serif mt-10 scroll-mt-24 text-2xl">
+      {children}
+    </h2>
+  ),
+  h3: ({ children }) => (
+    <h3 id={headingId(children)} className="mt-6 scroll-mt-24 text-lg font-semibold">
+      {children}
+    </h3>
+  ),
   a: ({ href, children }) => {
     const external = typeof href === "string" && /^https?:\/\//.test(href);
     return (

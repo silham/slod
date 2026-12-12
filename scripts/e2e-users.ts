@@ -41,7 +41,12 @@ async function main() {
   await db.auditLog.deleteMany({ where: { OR: [{ actorId: { in: userIds } }, { entityId: { in: datasetIds } }] } });
   await db.dataset.deleteMany({ where: { id: { in: datasetIds } } });
   const { count } = await db.submission.deleteMany({ where: { submitterId: { in: userIds } } });
-  if (count || datasetIds.length) console.info(`removed ${count} earlier e2e submissions and ${datasetIds.length} datasets`);
+  // A run that stopped before it revoked its API token would otherwise fill the account's
+  // five-token allowance, and every later run of tokens.spec.ts would fail.
+  const tokens = await db.apiToken.deleteMany({ where: { userId: { in: userIds } } });
+  if (count || datasetIds.length || tokens.count) {
+    console.info(`removed ${count} earlier e2e submissions, ${datasetIds.length} datasets and ${tokens.count} API tokens`);
+  }
   console.info(`e2e users ready: ${E2E_USERS.map((u) => u.email).join(", ")}`);
 }
 

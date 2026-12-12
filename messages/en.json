@@ -621,7 +621,8 @@
       "overview": "Overview",
       "submissions": "Submissions",
       "datasets": "Your datasets",
-      "profile": "Profile"
+      "profile": "Profile",
+      "tokens": "API tokens"
     },
     "submissions": {
       "title": "Your submissions",
@@ -678,6 +679,41 @@
       "affiliationVerified": "Verified by SLOD",
       "noProfile": "Your contributor profile has not been created yet. Please sign out and sign in again, or contact SLOD if this continues.",
       "githubHint": "Your username only, not a link."
+    },
+    "tokens": {
+      "title": "API tokens",
+      "intro": "A personal access token lets a script or tool submit datasets for you through the API. It acts as your account: every submission it makes is still reviewed, and it counts towards your daily limits.",
+      "docs": "How to use the submission API",
+      "name": "Token name",
+      "nameHint": "What it is for, for example “Weekly rainfall upload”.",
+      "expiry": "Expires",
+      "expiryChoice": {
+        "90": "In 90 days",
+        "30": "In 30 days",
+        "365": "In a year",
+        "never": "Never"
+      },
+      "create": "Create token",
+      "limitReached": "You have {max} active tokens, the most allowed. Revoke one to create another.",
+      "createdTitle": "Token “{name}” created",
+      "createdWarning": "Copy it now and keep it somewhere safe, like a password manager. It is shown only once and cannot be shown again. Anyone who has it can submit as you.",
+      "tokenLabel": "Your new token",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyFailed": "Copying failed. Select the token and copy it by hand.",
+      "empty": "You have not created any tokens yet.",
+      "status": {
+        "active": "Active",
+        "revoked": "Revoked",
+        "expired": "Expired"
+      },
+      "created": "Created {date}",
+      "lastUsed": "Last used {date}",
+      "neverUsed": "Never used",
+      "expiresOn": "Expires {date}",
+      "expiredOn": "Expired {date}",
+      "neverExpires": "Does not expire",
+      "revoke": "Revoke"
     }
   },
   "NotFound": {
@@ -707,13 +743,18 @@
     },
     "developers": {
       "endpoints": "Endpoints",
-      "endpointsIntro": "Every endpoint answers GET with JSON. Paths are relative to {base}.",
+      "endpointsIntro": "Responses are JSON. Paths are relative to {base}. Reading the catalogue is anonymous; the submission endpoints need a personal access token.",
       "parameters": "Query parameters",
       "required": "required",
       "noParameters": "No query parameters.",
       "responses": "Responses",
       "openapi": "OpenAPI 3.1 description",
-      "openapiHint": "Machine-readable description of every endpoint, for code generators and API clients."
+      "openapiHint": "Machine-readable description of every endpoint, for code generators and API clients.",
+      "catalogueEndpoints": "Catalogue (read-only)",
+      "submissionEndpoints": "Submissions (token required)",
+      "authRequired": "Requires a personal access token",
+      "pathParameters": "Path parameters",
+      "requestBody": "JSON request body"
     }
   },
   "Submit": {
@@ -928,7 +969,9 @@
       "checkPending": "An availability check is already queued for this dataset.",
       "image_invalid": "That file is not an image we can read. Use JPEG, PNG, WebP, AVIF or GIF.",
       "image_too_large": "The image is larger than 4 MB.",
-      "duplicateLink": "This link is already listed, or it is the dataset's main link."
+      "duplicateLink": "This link is already listed, or it is the dataset's main link.",
+      "tooManyTokens": "You already have the most active tokens allowed. Revoke one first.",
+      "unknownField": "This field is not recognised."
     },
     "image": {
       "label": "Featured image (optional)",
