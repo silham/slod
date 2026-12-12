@@ -15,46 +15,46 @@ Use an **editorial + institutional + data-centric** visual language,
 taking inspiration from established open-data portals and research
 repositories.
 
--   Content-first layouts; datasets are the primary focus.
--   Restrained, accessible styling with clear information hierarchy.
--   Avoid oversized gradient heroes, excessive whitespace, repetitive
-    rounded cards, and bright SaaS-style buttons.
--   Use cards only when they help group meaningful information.
--   Keep the interface responsive and accessible.
+- Content-first layouts; datasets are the primary focus.
+- Restrained, accessible styling with clear information hierarchy.
+- Avoid oversized gradient heroes, excessive whitespace, repetitive
+  rounded cards, and bright SaaS-style buttons.
+- Use cards only when they help group meaningful information.
+- Keep the interface responsive and accessible.
 
 ## Visual System
 
 ### Colours
 
--   Deep forest: `#173D2C`
--   Institutional green: `#28734B`
--   Soft sage: `#E8EFE8`
--   Paper background: `#F7F8F5`
--   Charcoal text: `#202B25`
--   Muted gold accent: `#D5A84C`
+- Deep forest: `#173D2C`
+- Institutional green: `#28734B`
+- Soft sage: `#E8EFE8`
+- Paper background: `#F7F8F5`
+- Charcoal text: `#202B25`
+- Muted gold accent: `#D5A84C`
 
 Create a complementary dark theme rather than simply inverting the light
 theme:
 
--   Background: `#101A15`
--   Surface: `#18251D`
--   Border: `#2A3A30`
--   Text: `#E5EDE7`
--   Primary: `#4CBF7B`
+- Background: `#101A15`
+- Surface: `#18251D`
+- Border: `#2A3A30`
+- Text: `#E5EDE7`
+- Primary: `#4CBF7B`
 
 ### Typography
 
--   Headings: Source Serif 4 or Newsreader.
--   Body: Inter.
--   Metadata and technical values: IBM Plex Mono.
+- Headings: Source Serif 4 or Newsreader.
+- Body: Inter.
+- Metadata and technical values: IBM Plex Mono.
 
 ### Components
 
--   Use mostly 4--8px corner radii.
--   Prefer subtle borders over shadows.
--   Use restrained, functional line icons.
--   Keep buttons rectangular and understated.
--   Ensure strong contrast and consistent spacing in both themes.
+- Use mostly 4--8px corner radii.
+- Prefer subtle borders over shadows.
+- Use restrained, functional line icons.
+- Keep buttons rectangular and understated.
+- Ensure strong contrast and consistent spacing in both themes.
 
 ## Public Website
 
@@ -63,11 +63,11 @@ theme:
 Use a compact institutional header with the SLOD identity and these
 primary links:
 
--   Datasets
--   Categories
--   Sources
--   About
--   Contribute data
+- Datasets
+- Categories
+- Sources
+- About
+- Contribute data
 
 Keep authentication and account actions secondary. A theme toggle may
 remain.
@@ -96,12 +96,12 @@ as a compact catalogue summary.
 Make the catalogue usable without signing in. Provide clear search and
 filters for:
 
--   Category
--   Source institution or contributor
--   File format
--   License
--   Verification/review status
--   Update date
+- Category
+- Source institution or contributor
+- File format
+- License
+- Verification/review status
+- Update date
 
 Show useful metadata in each result, including title, description,
 publisher, category, format, update date, and status.
@@ -110,16 +110,16 @@ publisher, category, format, update date, and status.
 
 Treat each dataset as a first-class resource. Include:
 
--   Title, description, publisher, and review status
--   Download or external source links
--   Available formats
--   Dataset preview where possible
--   Geographic and temporal coverage
--   License and reuse conditions
--   Methodology and provenance
--   Last updated date and version history
--   Citation instructions
--   Related datasets and report-an-issue action
+- Title, description, publisher, and review status
+- Download or external source links
+- Available formats
+- Dataset preview where possible
+- Geographic and temporal coverage
+- License and reuse conditions
+- Methodology and provenance
+- Last updated date and version history
+- Citation instructions
+- Related datasets and report-an-issue action
 
 Clearly distinguish **community-submitted**, **metadata-reviewed**, and
 **data-validated** records. Do not imply that metadata review means the
@@ -132,11 +132,11 @@ page.
 
 Include:
 
--   Overview of published datasets, submissions under review, and drafts
--   My datasets
--   Submissions and review feedback
--   Organizations or institutional affiliations
--   Contributor profile and public profile link
+- Overview of published datasets, submissions under review, and drafts
+- My datasets
+- Submissions and review feedback
+- Organizations or institutional affiliations
+- Contributor profile and public profile link
 
 Make submission progress understandable, with clear states such as
 Submitted, Automated checks, Manual review, Published, and Revisions
